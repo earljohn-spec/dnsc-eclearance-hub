@@ -70,7 +70,7 @@ python IT312_Final_Project_Starter_Kit\registrar_mock_api.py
 
 ```
 
-### Terminal 2 — FastAPI Hub Server:
+- Terminal 2 — FastAPI Hub Server:
 ```powershell
 uvicorn api.main:app --reload --port 8000
 
