@@ -1,0 +1,44 @@
+﻿# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# Secrets & Local Environment Config
+.env
+*.env.local
+*.env.*.local
+
+# SQLite Databases & WAL Journal Files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Temporary & Backup Files
+backup*/
+*.bak
+*.tmp
+*.zip
+*.tar.gz
+
+# Pipeline Runtime Output
+drop_folder/processed/
+drop_folder/quarantine/
+
+# IDE & Editor Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
