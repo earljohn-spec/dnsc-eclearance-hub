@@ -2,7 +2,7 @@
 
 A centralized, automated clearance aggregation system for Davao del Norte State College (DNSC) that replaces paper clearance forms with a multi-office digital hub.
 
-Built for **IT312 - Systems Integration and Architecture (Track A)**.
+**IT312 - Systems Integration and Architecture (Track A)**.
 
 ---
 
