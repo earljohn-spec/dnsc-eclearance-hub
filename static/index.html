@@ -1,0 +1,390 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DNSC e-Clearance Hub</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary: #004d40;
+            --primary-light: #00796b;
+            --accent: #ffb300;
+            --bg: #f4f6f8;
+            --card-bg: #ffffff;
+            --text: #212121;
+            --text-muted: #616161;
+            --cleared: #2e7d32;
+            --hold: #c62828;
+            --pending: #ef6c00;
+            --border: #e0e0e0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 40px; }
+        header { background: var(--primary); color: white; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        header h1 { font-size: 1.5rem; font-weight: 700; }
+        header p { font-size: 0.85rem; opacity: 0.9; }
+        nav { display: flex; background: white; border-bottom: 1px solid var(--border); padding: 0 30px; }
+        nav button { background: none; border: none; padding: 15px 20px; font-size: 0.95rem; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; }
+        nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .card { background: var(--card-bg); border-radius: 8px; border: 1px solid var(--border); padding: 25px; margin-bottom: 25px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+        .card h2 { font-size: 1.2rem; color: var(--primary); margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+        .form-row { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 220px; }
+        label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--text-muted); }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-light); }
+        button.btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        button.btn:hover { background: var(--primary-light); }
+        button.btn-accent { background: var(--accent); color: #000; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: white; }
+        .badge.CLEARED { background: var(--cleared); }
+        .badge.HOLD { background: var(--hold); }
+        .badge.PENDING { background: var(--pending); }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background: #fafafa; font-weight: 600; color: var(--text-muted); }
+        .qr-card { text-align: center; padding: 20px; background: #e8f5e9; border: 2px dashed var(--cleared); border-radius: 8px; margin-top: 20px; }
+        #qrcode { display: inline-block; margin: 15px 0; background: white; padding: 10px; border-radius: 6px; }
+        .alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 15px; font-size: 0.9rem; font-weight: 500; }
+        .alert-success { background: #e8f5e9; color: var(--cleared); border: 1px solid #c8e6c9; }
+        .alert-danger { background: #ffebee; color: var(--hold); border: 1px solid #ffcdd2; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>DNSC e-Clearance Hub</h1>
+        <p>Davao del Norte State College &bull; Digital Clearance Management System</p>
+    </div>
+</header>
+
+<nav>
+    <button class="active" onclick="switchTab('student-tab', this)">Student Inquiry</button>
+    <button onclick="switchTab('staff-tab', this)">Staff Sign-Off</button>
+    <button onclick="switchTab('checkpoint-tab', this)">Counter Verifier</button>
+    <button onclick="switchTab('admin-tab', this)">Admin Pipeline</button>
+</nav>
+
+<div class="container">
+
+    <!-- 1. STUDENT INQUIRY TAB -->
+    <div id="student-tab" class="tab-content active">
+        <div class="card">
+            <h2>Student Clearance Status Inquiry</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="studentIdInput">Student ID</label>
+                    <input type="text" id="studentIdInput" placeholder="e.g. 2026-29417" value="2026-29417">
+                </div>
+                <div class="form-group" style="align-self: flex-end;">
+                    <button class="btn" onclick="checkStudentClearance()">Check Status</button>
+                </div>
+            </div>
+
+            <div id="studentResult" style="display:none; margin-top: 20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+                    <div>
+                        <h3 id="resStudentName" style="font-size:1.2rem;">-</h3>
+                        <p id="resStudentMeta" style="color:var(--text-muted); font-size:0.9rem;">-</p>
+                    </div>
+                    <div>
+                        <span id="resOverallBadge" class="badge PENDING">PENDING</span>
+                    </div>
+                </div>
+
+                <p><strong>Clearance Deadline (10 PH Business Days):</strong> <span id="resDeadline" style="color:var(--primary); font-weight:700;">-</span></p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Office</th>
+                            <th>Status</th>
+                            <th>Remarks</th>
+                            <th>Updated By</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resOfficesTable"></tbody>
+                </table>
+
+                <div id="resQrContainer" class="qr-card" style="display:none;">
+                    <h3 style="color:var(--cleared);">Official Clearance Slip Issued</h3>
+                    <p style="font-size:0.85rem; color:var(--text-muted);">Present this cryptographically signed QR code at university checkpoints.</p>
+                    <div id="qrcode"></div>
+                    <p style="font-size:0.75rem; word-break:break-all; color:var(--text-muted);" id="resTokenText"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. STAFF SIGN-OFF TAB -->
+    <div id="staff-tab" class="tab-content">
+        <div class="card">
+            <h2>Office Clearance Sign-Off (Staff Action)</h2>
+            <div id="staffAlert"></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="staffOfficeSelect">Office Scope</label>
+                    <select id="staffOfficeSelect">
+                        <option value="OSA">Office of Student Affairs (OSA)</option>
+                        <option value="LIBRARY">Library Office</option>
+                        <option value="ACCOUNTING">Accounting Office</option>
+                        <option value="REGISTRAR">Registrar Office</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="staffUser">Staff Username</label>
+                    <input type="text" id="staffUser" value="osa_officer">
+                </div>
+                <div class="form-group">
+                    <label for="staffPass">Staff Password</label>
+                    <input type="password" id="staffPass" value="OsaPass!2025">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="signStudentId">Student ID</label>
+                    <input type="text" id="signStudentId" placeholder="e.g. 2026-29417" value="2026-29417">
+                </div>
+                <div class="form-group">
+                    <label for="signStatus">Clearance Action</label>
+                    <select id="signStatus">
+                        <option value="CLEARED">CLEARED (Grant Clearance)</option>
+                        <option value="HOLD">HOLD (Withhold / Revoke Clearance)</option>
+                        <option value="PENDING">PENDING</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label for="signRemarks">Remarks / Audit Note</label>
+                <input type="text" id="signRemarks" placeholder="e.g. Good moral standing confirmed">
+            </div>
+
+            <button class="btn" onclick="submitSignOff()">Submit Clearance Action</button>
+        </div>
+    </div>
+
+    <!-- 3. COUNTER VERIFIER TAB -->
+    <div id="checkpoint-tab" class="tab-content">
+        <div class="card">
+            <h2>Counter Checkpoint Clearance Verifier</h2>
+            <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom: 15px;">
+                Paste or scan an issued Clearance Slip Token. The verifier validates the HMAC signature and performs a live database state check to ensure clearance has not been revoked.
+            </p>
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label for="verifyTokenInput">Clearance Slip Token (JWT)</label>
+                <textarea id="verifyTokenInput" rows="3" placeholder="Paste JWT token here..."></textarea>
+            </div>
+            <button class="btn" onclick="verifySlipToken()">Verify Slip Authenticity</button>
+
+            <div id="verifyResult" style="margin-top: 20px; display:none;"></div>
+        </div>
+    </div>
+
+    <!-- 4. ADMIN PIPELINE TAB -->
+    <div id="admin-tab" class="tab-content">
+        <div class="card">
+            <h2>Automated Ingestion Pipeline Controller</h2>
+            <div id="adminAlert"></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="adminUser">Admin Username</label>
+                    <input type="text" id="adminUser" value="registrar_admin">
+                </div>
+                <div class="form-group">
+                    <label for="adminPass">Admin Password</label>
+                    <input type="password" id="adminPass" value="RegAdmin!2025">
+                </div>
+                <div class="form-group" style="align-self: flex-end;">
+                    <button class="btn btn-accent" onclick="triggerImportPipeline()">Run Ingestion Pipeline</button>
+                </div>
+            </div>
+
+            <div id="adminStats" style="margin-top: 20px; display:none;">
+                <h3 style="font-size:1rem; margin-bottom: 10px;">Recent Trap & Rejection Audit Logs</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th>Reason / Violation</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminRejectionTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    async function checkStudentClearance() {
+        const id = document.getElementById('studentIdInput').value.trim();
+        if (!id) return;
+
+        try {
+            const resp = await fetch(`/students/${id}/clearance`);
+            if (!resp.ok) {
+                alert(`Student ${id} not found in Golden Record`);
+                return;
+            }
+            const data = await resp.json();
+            document.getElementById('studentResult').style.display = 'block';
+            document.getElementById('resStudentName').innerText = `${data.full_name} (${data.student_id})`;
+            document.getElementById('resStudentMeta').innerText = `Program: ${data.program} | Year Level: ${data.year_level} | Status: ${data.academic_status}`;
+            document.getElementById('resDeadline').innerText = data.clearance_deadline;
+
+            const badge = document.getElementById('resOverallBadge');
+            badge.innerText = data.is_fully_cleared ? 'FULLY CLEARED' : 'CLEARANCE PENDING';
+            badge.className = `badge ${data.is_fully_cleared ? 'CLEARED' : 'PENDING'}`;
+
+            const tbody = document.getElementById('resOfficesTable');
+            tbody.innerHTML = '';
+            data.offices.forEach(off => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${off.office}</strong></td>
+                    <td><span class="badge ${off.status}">${off.status}</span></td>
+                    <td>${off.remarks || '-'}</td>
+                    <td>${off.updated_by}</td>
+                    <td>${new Date(off.updated_at).toLocaleString()}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const qrContainer = document.getElementById('resQrContainer');
+            const qrDiv = document.getElementById('qrcode');
+            qrDiv.innerHTML = '';
+            if (data.is_fully_cleared && data.clearance_slip_token) {
+                qrContainer.style.display = 'block';
+                document.getElementById('resTokenText').innerText = data.clearance_slip_token;
+                new QRCode(qrDiv, {
+                    text: data.clearance_slip_token,
+                    width: 140,
+                    height: 140
+                });
+            } else {
+                qrContainer.style.display = 'none';
+            }
+        } catch (err) {
+            alert('Failed to connect to Clearance Hub API: ' + err.message);
+        }
+    }
+
+    async function submitSignOff() {
+        const office = document.getElementById('staffOfficeSelect').value;
+        const user = document.getElementById('staffUser').value;
+        const pass = document.getElementById('staffPass').value;
+        const student_id = document.getElementById('signStudentId').value.trim();
+        const status = document.getElementById('signStatus').value;
+        const remarks = document.getElementById('signRemarks').value.trim();
+        const alertBox = document.getElementById('staffAlert');
+
+        try {
+            const resp = await fetch(`/offices/${office}/sign-off`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Basic ' + btoa(`${user}:${pass}`)
+                },
+                body: JSON.stringify({ student_id, status, remarks })
+            });
+
+            const data = await resp.json();
+            if (resp.ok) {
+                alertBox.innerHTML = `<div class="alert alert-success">Successfully signed off for ${student_id}: Status updated to ${status}</div>`;
+            } else {
+                alertBox.innerHTML = `<div class="alert alert-danger">${data.detail || 'Sign-off rejected'}</div>`;
+            }
+        } catch (err) {
+            alertBox.innerHTML = `<div class="alert alert-danger">Error: ${err.message}</div>`;
+        }
+    }
+
+    async function verifySlipToken() {
+        const token = document.getElementById('verifyTokenInput').value.trim();
+        const resBox = document.getElementById('verifyResult');
+        if (!token) return;
+
+        try {
+            const resp = await fetch(`/verify-slip?token=${encodeURIComponent(token)}`);
+            const data = await resp.json();
+            resBox.style.display = 'block';
+
+            if (resp.ok && data.valid) {
+                resBox.innerHTML = `
+                    <div class="alert alert-success">
+                        <strong>CLEARANCE SLIP VALID & AUTHENTIC</strong><br>
+                        Student: ${data.name} (${data.student_id})<br>
+                        Program: ${data.program}<br>
+                        <em>Live DB Check: All 4 offices are currently CLEARED.</em>
+                    </div>
+                `;
+            } else {
+                resBox.innerHTML = `
+                    <div class="alert alert-danger">
+                        <strong>INVALID OR REVOKED CLEARANCE SLIP</strong><br>
+                        Reason: ${data.detail || 'Authentication failed'}
+                    </div>
+                `;
+            }
+        } catch (err) {
+            resBox.style.display = 'block';
+            resBox.innerHTML = `<div class="alert alert-danger">Verification Error: ${err.message}</div>`;
+        }
+    }
+
+    async function triggerImportPipeline() {
+        const user = document.getElementById('adminUser').value;
+        const pass = document.getElementById('adminPass').value;
+        const alertBox = document.getElementById('adminAlert');
+
+        try {
+            const resp = await fetch('/admin/trigger-import?poll_registrar=true', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Basic ' + btoa(`${user}:${pass}`)
+                }
+            });
+
+            const data = await resp.json();
+            if (resp.ok) {
+                alertBox.innerHTML = `<div class="alert alert-success">Ingestion Pipeline Completed Successfully!</div>`;
+                document.getElementById('adminStats').style.display = 'block';
+                const tbody = document.getElementById('adminRejectionTable');
+                tbody.innerHTML = '';
+                data.recent_rejections.forEach(r => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${r.source}</strong></td>
+                        <td>${r.reason}</td>
+                        <td>${new Date(r.time).toLocaleTimeString()}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                alertBox.innerHTML = `<div class="alert alert-danger">${data.detail || 'Import failed'}</div>`;
+            }
+        } catch (err) {
+            alertBox.innerHTML = `<div class="alert alert-danger">Error: ${err.message}</div>`;
+        }
+    }
+</script>
+
+</body>
+</html>
