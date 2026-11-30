@@ -88,13 +88,13 @@ uvicorn api.main:app --reload --port 8000
 
 ## 6. Running Ingestion Pipelines & Schedulers
 
-# Trigger Full Pipeline via REST API
+### Trigger Full Pipeline via REST API
 ```powershell
 curl.exe -X POST "http://127.0.0.1:8000/admin/trigger-import?poll_registrar=true" -u "registrar_admin:RegAdmin!2025"
 
 ```
 
-# Run Standalone Scheduled Ingestion & Hold Summary
+### Run Standalone Scheduled Ingestion & Hold Summary
 ```powershell
 # Single run with Registrar polling
 python scheduler.py --once
