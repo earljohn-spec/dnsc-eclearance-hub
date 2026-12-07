@@ -609,16 +609,16 @@
     <!-- Navigation Tabs -->
     <div class="nav-tabs no-print">
       <button class="tab-btn active" onclick="showTab('tab-lookup', event)">
-        1. Student Clearance
+        Student Clearance
       </button>
       <button class="tab-btn" onclick="showTab('tab-offices', event)">
-        2. Office Sign-Off
+        Office Sign-Off
       </button>
       <button class="tab-btn" onclick="showTab('tab-verify', event)">
-        3. QR Slip Verifier
+        QR Slip Verifier
       </button>
       <button class="tab-btn" onclick="showTab('tab-admin', event)">
-        4. Admin & Ingestion
+        Admin & Ingestion
       </button>
     </div>
 
@@ -808,12 +808,20 @@
                   <option value="REGISTRAR">Office of the Registrar</option>
                 </select>
               </div>
-              <button
-                class="btn btn-primary btn-sm"
-                onclick="loadOfficeQueue()"
-              >
-                Refresh Queue
-              </button>
+              <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+                  <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; margin: 0;">
+                    <input type="checkbox" id="autoPollToggle" checked onchange="toggleAutoPoll(this.checked)" style="cursor: pointer;" />
+                    Auto-sync
+                  </label>
+                  <span id="queueLastUpdated" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Active</span>
+                  <button
+                    id="btnRefreshQueue"
+                    class="btn btn-primary btn-sm"
+                    onclick="loadOfficeQueue(true)"
+                  >
+                    Refresh Queue
+                  </button>
+                </div>
             </div>
           </div>
 
@@ -830,7 +838,17 @@
                 >0 pending</span
               >
             </div>
-            <div id="officeMsg"></div>
+                        <div id="officeMsg"></div>
+            <div style="margin: 1rem 0; display: flex; gap: 0.5rem; max-width: 600px; align-items: center;">
+              <input
+                type="text"
+                id="queueSearchInput"
+                placeholder="Filter queue by Student ID, Name, Program, or Reason..."
+                oninput="filterQueueTable()"
+                style="flex: 1; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 4px; font-size: 0.9rem;"
+              />
+              <button type="button" class="btn btn-outline" onclick="document.getElementById('queueSearchInput').value=''; filterQueueTable();">Clear</button>
+            </div>
             <table>
               <thead>
                 <tr>
@@ -1509,8 +1527,21 @@
         document.getElementById(tabId).classList.add("active");
         if (ev && ev.target) ev.target.classList.add("active");
 
+        // Hybrid Auto-Refresh Lifecycle
+        if (queuePollInterval) {
+          clearInterval(queuePollInterval);
+          queuePollInterval = null;
+        }
+
         if (tabId === "tab-offices" && currentAuth) {
           loadOfficeQueue();
+          if (autoPollEnabled) {
+            queuePollInterval = setInterval(() => {
+              if (autoPollEnabled && document.getElementById("tab-offices").classList.contains("active") && currentAuth) {
+                loadOfficeQueue();
+              }
+            }, 15000);
+          }
         } else if (
           tabId === "tab-admin" &&
           currentAuth &&
@@ -1718,12 +1749,43 @@
       }
 
       // --- TAB 2: OFFICE QUEUE & SIGN-OFF ---
-      async function loadOfficeQueue() {
+      let queuePollInterval = null;
+      let autoPollEnabled = true;
+
+      function toggleAutoPoll(enabled) {
+        autoPollEnabled = enabled;
+        const lastUpdated = document.getElementById("queueLastUpdated");
+        if (!enabled) {
+          if (queuePollInterval) {
+            clearInterval(queuePollInterval);
+            queuePollInterval = null;
+          }
+          if (lastUpdated) lastUpdated.innerText = "Paused";
+        } else {
+          if (lastUpdated) lastUpdated.innerText = "Active";
+          if (!queuePollInterval && document.getElementById("tab-offices").classList.contains("active") && currentAuth) {
+            queuePollInterval = setInterval(() => {
+              if (autoPollEnabled && document.getElementById("tab-offices").classList.contains("active") && currentAuth) {
+                loadOfficeQueue();
+              }
+            }, 15000);
+          }
+        }
+      }
+
+      async function loadOfficeQueue(isManual = false) {
         if (!currentAuth) return;
         const office = document.getElementById("officeSelect").value;
         const msg = document.getElementById("officeMsg");
         const tbody = document.getElementById("officeQueueTbody");
-        msg.innerHTML = "";
+        const lastUpdated = document.getElementById("queueLastUpdated");
+        const refreshBtn = document.getElementById("btnRefreshQueue");
+
+        if (msg && isManual) msg.innerHTML = "";
+        if (refreshBtn && isManual) {
+          refreshBtn.disabled = true;
+          refreshBtn.innerText = "Syncing...";
+        }
 
         try {
           const res = await fetch(`/offices/${office}/queue`, {
@@ -1747,26 +1809,37 @@
 
           if (items.length === 0) {
             tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--success); padding:1.5rem;">All student clearance obligations are cleared for ${office}!</td></tr>`;
-            return;
+          } else {
+            items.forEach((row) => {
+              tbody.innerHTML += `
+            <tr>
+              <td><strong>${row.student_id}</strong></td>
+              <td>${row.student_name}</td>
+              <td>${row.program}</td>
+              <td style="color:var(--danger);">${row.hold_reason}</td>
+              <td>PHP ${parseFloat(row.amount_due || 0).toFixed(2)}</td>
+              <td>
+                <button class="btn btn-success btn-sm" onclick="signOffStudent('${row.student_id}')">Sign-Off</button>
+              </td>
+            </tr>
+          `;
+            });
           }
 
-          items.forEach((row) => {
-            tbody.innerHTML += `
-          <tr>
-            <td><strong>${row.student_id}</strong></td>
-            <td>${row.student_name}</td>
-            <td>${row.program}</td>
-            <td style="color:var(--danger);">${row.hold_reason}</td>
-            <td>₱${parseFloat(row.amount_due || 0).toFixed(2)}</td>
-            <td>
-              <button class="btn btn-success btn-sm" onclick="signOffStudent('${row.student_id}')">Sign-Off</button>
-            </td>
-          </tr>
-        `;
-          });
+          if (lastUpdated) {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            lastUpdated.innerText = autoPollEnabled ? `Updated: ${timeStr}` : "Paused";
+          }
         } catch (err) {
-          msg.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+          if (msg) msg.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
           tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger);">Error loading office queue.</td></tr>`;
+        } finally {
+          if (refreshBtn) {
+            refreshBtn.disabled = false;
+            refreshBtn.innerText = "Refresh Queue";
+          }
+          filterQueueTable();
         }
       }
 
@@ -2055,30 +2128,19 @@
         });
       })();
     </script>
+
     <script>
-<!-- Smart Queue Search Bar on Tab 2 -->
-<div id="smartSearchContainer" style="margin: 24px 0 12px 0; background: #f8faf8; border: 1px solid #d1d5db; padding: 12px 18px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-    <div style="font-weight: 700; color: #0f3d1f; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;">
-        Active Clearance Queue &amp; Hold Directory
-    </div>
-    <div style="display: flex; align-items: center; gap: 10px;">
-        <input type="text" id="queueSearchInput" placeholder="Smart Filter (ID, Name, Reason)..." style="width: 300px; padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 13px;" oninput="filterQueueTable()" onkeyup="filterQueueTable()">
-        <span id="queueMatchCount" style="font-size: 12px; color: #0f3d1f; font-weight: 700; min-width: 120px; text-align: right;"></span>
-    </div>
-</div>
       function filterQueueTable() {
-        const query = (document.getElementById("queueSearchInput").value || "")
-          .trim()
-          .toLowerCase();
-        const rows = document.querySelectorAll("#holdsTableBody tr");
+        const input = document.getElementById("queueSearchInput");
+        if (!input) return;
+        const query = (input.value || "").trim().toLowerCase();
+        const rows = document.querySelectorAll("#officeQueueTbody tr");
         let visibleCount = 0;
         let totalCount = 0;
 
         rows.forEach((row) => {
-          // Skip empty placeholder row
-          if (row.cells.length === 1) return;
+          if (row.cells.length <= 1) return;
           totalCount++;
-
           const text = row.textContent.toLowerCase();
           if (!query || text.includes(query)) {
             row.style.display = "";
@@ -2088,39 +2150,13 @@
           }
         });
 
-        const countElem = document.getElementById("queueMatchCount");
-        if (countElem && totalCount > 0) {
-          countElem.textContent = query
-            ? `Showing ${visibleCount} of ${totalCount}`
-            : `Total Records: ${totalCount}`;
+        const badge = document.getElementById("queueCountBadge");
+        if (badge && totalCount > 0) {
+          badge.innerText = query
+            ? `${visibleCount} of ${totalCount} matching`
+            : `${totalCount} pending`;
         }
       }
-
-      // Enable click-to-populate for queue rows
-      document.addEventListener("DOMContentLoaded", () => {
-        const tableBody = document.getElementById("holdsTableBody");
-        if (tableBody) {
-          tableBody.addEventListener("click", (e) => {
-            const tr = e.target.closest("tr");
-            if (!tr || tr.cells.length <= 1) return;
-
-            // Assume Student ID is in cell index 1 or find text matching student ID pattern
-            const cells = Array.from(tr.cells);
-            const idCell = cells.find((c) =>
-              /^\d{4}-\d{4,5}$/.test(c.textContent.trim()),
-            );
-            if (idCell) {
-              const studentId = idCell.textContent.trim();
-              const targetInput = document.getElementById("staffTargetId");
-              if (targetInput) {
-                targetInput.value = studentId;
-                targetInput.focus();
-              }
-            }
-          });
-          tableBody.style.cursor = "pointer";
-        }
-      });
     </script>
   </body>
 </html>
