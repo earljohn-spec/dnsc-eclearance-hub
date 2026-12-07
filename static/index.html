@@ -1,908 +1,1757 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DNSC e-Clearance Hub | Davao del Norte State College</title>
-  <script src="/static/qrcode.min.js"></script>
-  <style>
-    :root {
-    --primary: #145a32;
-    --primary-dark: #0b3d1f;
-    --primary-light: #1e7e48;
-    --accent: #2e7d32;
-    --gold: #d4af37;
-    --gold-dark: #b89628;
-    --pearl: #f8faf8;
-    --white: #ffffff;
-    --bg: #f0f5f1;
-    --border: #cfded2;
-    --text-dark: #122116;
-    --text-muted: #48634e;
-    --danger: #a92219;
-    --warning: #9c6d00;
-}
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    
-    /* Institutional Header */
-    header { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: white; padding: 1rem 2rem; border-bottom: 4px solid var(--gold); }
-    .header-content { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
-    .brand h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.5px; }
-    .brand p { font-size: 0.82rem; color: #cbd5e1; }
-    
-    .auth-widget { display: flex; align-items: center; gap: 0.75rem; }
-    .user-pill { background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25); padding: 0.35rem 0.85rem; border-radius: 9999px; font-size: 0.85rem; display: flex; align-items: center; gap: 0.5rem; }
-    
-    /* Navigation Tabs */
-    .nav-tabs { display: flex; background: #e2e8f0; border-bottom: 1px solid var(--border); padding: 0 2rem; max-width: 1200px; margin: 0 auto; width: 100%; }
-    .tab-btn { background: none; border: none; padding: 0.9rem 1.4rem; font-size: 0.92rem; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; }
-    .tab-btn:hover { color: var(--primary); }
-    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: white; }
-    
-    main { max-width: 1200px; margin: 1.5rem auto; padding: 0 1rem; width: 100%; flex: 1; }
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
-    
-    .card { background: var(--card-bg); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); padding: 1.5rem; margin-bottom: 1.5rem; border: 1px solid var(--border); }
-    .card h2 { font-size: 1.2rem; color: var(--primary); margin-bottom: 1rem; border-bottom: 2px solid #edf2f7; padding-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; }
-    
-    .grid { display: grid; gap: 1rem; }
-    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-    
-    .stat-card { background: white; border-radius: 8px; padding: 1.25rem; border-left: 5px solid var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.04); }
-    .stat-card.gold { border-left-color: var(--gold); }
-    .stat-card.danger { border-left-color: var(--danger); }
-    .stat-card.success { border-left-color: var(--success); }
-    .stat-card .stat-val { font-size: 1.75rem; font-weight: 700; color: var(--primary); margin: 0.25rem 0; }
-    .stat-card .stat-lbl { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    
-    .form-group { margin-bottom: 1rem; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--text); }
-    input, select, textarea { width: 100%; padding: 0.65rem 0.85rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 52, 96, 0.1); }
-    
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.65rem 1.25rem; font-size: 0.9rem; font-weight: 600; border-radius: 6px; border: none; cursor: pointer; transition: all 0.2s; text-decoration: none; }
-    .btn-primary { background: var(--primary); color: white; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-success { background: var(--success); color: white; }
-    .btn-success:hover { background: #236327; }
-    .btn-danger { background: var(--danger); color: white; }
-    .btn-gold { background: var(--gold); color: #1a202c; }
-    .btn-gold:hover { background: var(--gold-dark); }
-    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .btn-outline:hover { background: #f1f5f9; }
-    .btn-sm { padding: 0.4rem 0.75rem; font-size: 0.82rem; }
-    
-    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
-    th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: #f8fafc; font-weight: 600; color: var(--text-muted); }
-    
-    .badge { display: inline-block; padding: 0.3rem 0.7rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
-    .badge-success { background: #dcfce7; color: #166534; }
-    .badge-danger { background: #fee2e2; color: #991b1b; }
-    .badge-warning { background: #fef3c7; color: #92400e; }
-    .badge-info { background: #e0f2fe; color: #075985; }
-    
-    .alert { padding: 0.85rem 1.15rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.9rem; }
-    .alert-info { background: #e0f2fe; color: #0369a1; border-left: 4px solid #0284c7; }
-    .alert-danger { background: #fee2e2; color: #b91c1c; border-left: 4px solid #ef4444; }
-    .alert-success { background: #dcfce7; color: #15803d; border-left: 4px solid #22c55e; }
-    .alert-warning { background: #fef3c7; color: #92400e; border-left: 4px solid #f59e0b; }
-    
-    .lock-screen { text-align: center; padding: 3rem 1.5rem; background: white; border-radius: 8px; border: 1px dashed var(--border); }
-    .lock-screen h3 { color: var(--primary); margin-bottom: 0.5rem; font-size: 1.25rem; }
-    .lock-screen p { color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem; }
-    
-    /* Modal Styles */
-    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
-    .modal-overlay.active { display: flex; }
-    .modal-box { background: white; width: 100%; max-width: 440px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow: hidden; }
-    .modal-header { background: var(--primary); color: white; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
-    .modal-body { padding: 1.25rem; }
-    
-    #qrContainer { text-align: center; padding: 1.5rem; background: #fbfcfe; border-radius: 8px; border: 2px dashed #93c5fd; margin-top: 1.25rem; display: none; }
-    #qrcode canvas, #qrcode img { margin: 0 auto; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border-radius: 4px; padding: 6px; background: white; }
-    .token-box { word-break: break-all; background: #f1f5f9; padding: 0.75rem; border-radius: 6px; font-family: monospace; font-size: 0.78rem; border: 1px solid #cbd5e1; margin-top: 0.5rem; }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DNSC e-Clearance Hub | Davao del Norte State College</title>
+    <script src="/static/qrcode.min.js"></script>
+    <style>
+      :root {
+        --primary: #145a32;
+        --primary-dark: #0b3d1f;
+        --primary-light: #1e7e48;
+        --accent: #2e7d32;
+        --gold: #d4af37;
+        --gold-dark: #b89628;
+        --pearl: #f8faf8;
+        --white: #ffffff;
+        --bg: #f0f5f1;
+        --border: #cfded2;
+        --text-dark: #122116;
+        --text-muted: #48634e;
+        --danger: #a92219;
+        --warning: #9c6d00;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+      }
+      body {
+        background-color: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
 
-    /* Telemetry Pill Bar */
-    .telemetry-bar { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
-    .telemetry-item { background: #ffffff; border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.75rem; font-size: 0.8rem; display: flex; align-items: center; gap: 0.4rem; }
-    .telemetry-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+      /* Institutional Header */
+      header {
+        background: linear-gradient(
+          135deg,
+          var(--primary-dark),
+          var(--primary)
+        );
+        color: white;
+        padding: 1rem 2rem;
+        border-bottom: 4px solid var(--gold);
+      }
+      .header-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand h1 {
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+      .brand p {
+        font-size: 0.82rem;
+        color: #cbd5e1;
+      }
 
-    /* Printable Certificate Styles */
-    @media print {
-      body * { visibility: hidden !important; }
-      #printableSlip, #printableSlip * { visibility: visible !important; }
-      #printableSlip { position: absolute; left: 0; top: 0; width: 100%; padding: 25px; display: block !important; }
-      .no-print { display: none !important; }
-    }
-          .btn-gold {
-            background-color: var(--primary) !important;
-            color: var(--white) !important;
-            border: 2px solid var(--gold) !important;
-            font-weight: 700;
-            box-shadow: 0 2px 6px rgba(20, 90, 50, 0.25);
-        }
+      .auth-widget {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .user-pill {
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        padding: 0.35rem 0.85rem;
+        border-radius: 9999px;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
 
-        .btn-gold:hover {
-            background-color: var(--primary-dark) !important;
-            color: var(--gold) !important;
-            border-color: var(--gold) !important;
-        }
+      /* Navigation Tabs */
+      .nav-tabs {
+        display: flex;
+        background: #e2e8f0;
+        border-bottom: 1px solid var(--border);
+        padding: 0 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+        width: 100%;
+      }
+      .tab-btn {
+        background: none;
+        border: none;
+        padding: 0.9rem 1.4rem;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        transition: all 0.2s;
+      }
+      .tab-btn:hover {
+        color: var(--primary);
+      }
+      .tab-btn.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+        background: white;
+      }
 
-        .btn-danger {
-            background-color: var(--danger) !important;
-            color: var(--white) !important;
-            border: 2px solid #ffcdd2 !important;
-            font-weight: 700;
-        }
+      main {
+        max-width: 1200px;
+        margin: 1.5rem auto;
+        padding: 0 1rem;
+        width: 100%;
+        flex: 1;
+      }
+      .tab-pane {
+        display: none;
+      }
+      .tab-pane.active {
+        display: block;
+      }
 
-        .btn-danger:hover {
-            background-color: #821912 !important;
-            color: var(--white) !important;
-        }
-            /* Unified High-Contrast DNSC Button Styling */
-        .btn, .btn-gold, #btnPrintSlip {
-            background-color: var(--primary) !important;
-            color: #ffffff !important;
-            border: 1px solid var(--primary-dark) !important;
-            padding: 10px 20px;
-            border-radius: 4px;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-            box-shadow: 0 1px 3px rgba(11, 61, 31, 0.2);
-        }
+      .card {
+        background: var(--card-bg);
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid var(--border);
+      }
+      .card h2 {
+        font-size: 1.2rem;
+        color: var(--primary);
+        margin-bottom: 1rem;
+        border-bottom: 2px solid #edf2f7;
+        padding-bottom: 0.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
 
-        .btn:hover, .btn-gold:hover, #btnPrintSlip:hover {
-            background-color: var(--primary-dark) !important;
-            color: #ffffff !important;
-            border-color: var(--primary-dark) !important;
-        }
+      .grid {
+        display: grid;
+        gap: 1rem;
+      }
+      .grid-2 {
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      }
+      .grid-4 {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
 
-        .btn-danger {
-            background-color: var(--danger) !important;
-            color: #ffffff !important;
-            border: 1px solid #78140d !important;
-            font-weight: 700;
-        }
+      .stat-card {
+        background: white;
+        border-radius: 8px;
+        padding: 1.25rem;
+        border-left: 5px solid var(--primary);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+      }
+      .stat-card.gold {
+        border-left-color: var(--gold);
+      }
+      .stat-card.danger {
+        border-left-color: var(--danger);
+      }
+      .stat-card.success {
+        border-left-color: var(--success);
+      }
+      .stat-card .stat-val {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--primary);
+        margin: 0.25rem 0;
+      }
+      .stat-card .stat-lbl {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
 
-        .btn-danger:hover {
-            background-color: #78140d !important;
-            color: #ffffff !important;
-            border-color: #78140d !important;
-        }
+      .form-group {
+        margin-bottom: 1rem;
+      }
+      label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 0.35rem;
+        color: var(--text);
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 0.65rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 0.95rem;
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(15, 52, 96, 0.1);
+      }
 
-        .btn-secondary {
-            background-color: #e2e8f0 !important;
-            color: #122116 !important;
-            border: 1px solid #cbd5e1 !important;
-            font-weight: 600;
-        }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        padding: 0.65rem 1.25rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: white;
+      }
+      .btn-primary:hover {
+        background: var(--primary-dark);
+      }
+      .btn-success {
+        background: var(--success);
+        color: white;
+      }
+      .btn-success:hover {
+        background: #236327;
+      }
+      .btn-danger {
+        background: var(--danger);
+        color: white;
+      }
+      .btn-gold {
+        background: var(--gold);
+        color: #1a202c;
+      }
+      .btn-gold:hover {
+        background: var(--gold-dark);
+      }
+      .btn-outline {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .btn-outline:hover {
+        background: #f1f5f9;
+      }
+      .btn-sm {
+        padding: 0.4rem 0.75rem;
+        font-size: 0.82rem;
+      }
 
-        .btn-secondary:hover {
-            background-color: #cbd5e1 !important;
-            color: #122116 !important;
-            border-color: #94a3b8 !important;
-        }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1rem;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        background: #f8fafc;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
 
-        .auth-widget button {
-            background-color: var(--primary-dark) !important;
-            color: #ffffff !important;
-            border: 1px solid var(--gold) !important;
-            padding: 6px 14px;
-            border-radius: 4px;
-            font-weight: 700;
-            font-size: 12px;
-            cursor: pointer;
-            text-transform: uppercase;
-        }
+      .badge {
+        display: inline-block;
+        padding: 0.3rem 0.7rem;
+        border-radius: 9999px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .badge-success {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .badge-danger {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .badge-warning {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .badge-info {
+        background: #e0f2fe;
+        color: #075985;
+      }
 
-        .auth-widget button:hover {
-            background-color: var(--primary) !important;
-            color: var(--gold) !important;
-            border-color: #ffffff !important;
-        }
-            /* Dedicated Red Styling for Logout Button */
-        #logoutBtn, #btnLogout, .btn-logout, button[onclick*="logout" i] {
-            background-color: #a92219 !important;
-            color: #ffffff !important;
-            border: 1px solid #78140d !important;
-            font-weight: 700 !important;
-        }
+      .alert {
+        padding: 0.85rem 1.15rem;
+        border-radius: 6px;
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+      }
+      .alert-info {
+        background: #e0f2fe;
+        color: #0369a1;
+        border-left: 4px solid #0284c7;
+      }
+      .alert-danger {
+        background: #fee2e2;
+        color: #b91c1c;
+        border-left: 4px solid #ef4444;
+      }
+      .alert-success {
+        background: #dcfce7;
+        color: #15803d;
+        border-left: 4px solid #22c55e;
+      }
+      .alert-warning {
+        background: #fef3c7;
+        color: #92400e;
+        border-left: 4px solid #f59e0b;
+      }
 
-        #logoutBtn:hover, #btnLogout:hover, .btn-logout:hover, button[onclick*="logout" i]:hover {
-            background-color: #78140d !important;
-            color: #ffffff !important;
-            border-color: #5a0f0a !important;
+      .lock-screen {
+        text-align: center;
+        padding: 3rem 1.5rem;
+        background: white;
+        border-radius: 8px;
+        border: 1px dashed var(--border);
+      }
+      .lock-screen h3 {
+        color: var(--primary);
+        margin-bottom: 0.5rem;
+        font-size: 1.25rem;
+      }
+      .lock-screen p {
+        color: var(--text-muted);
+        margin-bottom: 1.5rem;
+        font-size: 0.9rem;
+      }
+
+      /* Modal Styles */
+      .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+      }
+      .modal-overlay.active {
+        display: flex;
+      }
+      .modal-box {
+        background: white;
+        width: 100%;
+        max-width: 440px;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+      }
+      .modal-header {
+        background: var(--primary);
+        color: white;
+        padding: 1rem 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .modal-body {
+        padding: 1.25rem;
+      }
+
+      #qrContainer {
+        text-align: center;
+        padding: 1.5rem;
+        background: #fbfcfe;
+        border-radius: 8px;
+        border: 2px dashed #93c5fd;
+        margin-top: 1.25rem;
+        display: none;
+      }
+      #qrcode canvas,
+      #qrcode img {
+        margin: 0 auto;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        border-radius: 4px;
+        padding: 6px;
+        background: white;
+      }
+      .token-box {
+        word-break: break-all;
+        background: #f1f5f9;
+        padding: 0.75rem;
+        border-radius: 6px;
+        font-family: monospace;
+        font-size: 0.78rem;
+        border: 1px solid #cbd5e1;
+        margin-top: 0.5rem;
+      }
+
+      /* Telemetry Pill Bar */
+      .telemetry-bar {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+      }
+      .telemetry-item {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.4rem 0.75rem;
+        font-size: 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .telemetry-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--success);
+      }
+
+      /* Printable Certificate Styles */
+      @media print {
+        body * {
+          visibility: hidden !important;
         }
+        #printableSlip,
+        #printableSlip * {
+          visibility: visible !important;
+        }
+        #printableSlip {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          padding: 25px;
+          display: block !important;
+        }
+        .no-print {
+          display: none !important;
+        }
+      }
+      .btn-gold {
+        background-color: var(--primary) !important;
+        color: var(--white) !important;
+        border: 2px solid var(--gold) !important;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(20, 90, 50, 0.25);
+      }
+
+      .btn-gold:hover {
+        background-color: var(--primary-dark) !important;
+        color: var(--gold) !important;
+        border-color: var(--gold) !important;
+      }
+
+      .btn-danger {
+        background-color: var(--danger) !important;
+        color: var(--white) !important;
+        border: 2px solid #ffcdd2 !important;
+        font-weight: 700;
+      }
+
+      .btn-danger:hover {
+        background-color: #821912 !important;
+        color: var(--white) !important;
+      }
+      /* Unified High-Contrast DNSC Button Styling */
+      .btn,
+      .btn-gold,
+      #btnPrintSlip {
+        background-color: var(--primary) !important;
+        color: #ffffff !important;
+        border: 1px solid var(--primary-dark) !important;
+        padding: 10px 20px;
+        border-radius: 4px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        box-shadow: 0 1px 3px rgba(11, 61, 31, 0.2);
+      }
+
+      .btn:hover,
+      .btn-gold:hover,
+      #btnPrintSlip:hover {
+        background-color: var(--primary-dark) !important;
+        color: #ffffff !important;
+        border-color: var(--primary-dark) !important;
+      }
+
+      .btn-danger {
+        background-color: var(--danger) !important;
+        color: #ffffff !important;
+        border: 1px solid #78140d !important;
+        font-weight: 700;
+      }
+
+      .btn-danger:hover {
+        background-color: #78140d !important;
+        color: #ffffff !important;
+        border-color: #78140d !important;
+      }
+
+      .btn-secondary {
+        background-color: #e2e8f0 !important;
+        color: #122116 !important;
+        border: 1px solid #cbd5e1 !important;
+        font-weight: 600;
+      }
+
+      .btn-secondary:hover {
+        background-color: #cbd5e1 !important;
+        color: #122116 !important;
+        border-color: #94a3b8 !important;
+      }
+
+      .auth-widget button {
+        background-color: var(--primary-dark) !important;
+        color: #ffffff !important;
+        border: 1px solid var(--gold) !important;
+        padding: 6px 14px;
+        border-radius: 4px;
+        font-weight: 700;
+        font-size: 12px;
+        cursor: pointer;
+        text-transform: uppercase;
+      }
+
+      .auth-widget button:hover {
+        background-color: var(--primary) !important;
+        color: var(--gold) !important;
+        border-color: #ffffff !important;
+      }
+      /* Dedicated Red Styling for Logout Button */
+      #logoutBtn,
+      #btnLogout,
+      .btn-logout,
+      button[onclick*="logout" i] {
+        background-color: #a92219 !important;
+        color: #ffffff !important;
+        border: 1px solid #78140d !important;
+        font-weight: 700 !important;
+      }
+
+      #logoutBtn:hover,
+      #btnLogout:hover,
+      .btn-logout:hover,
+      button[onclick*="logout" i]:hover {
+        background-color: #78140d !important;
+        color: #ffffff !important;
+        border-color: #5a0f0a !important;
+      }
     </style>
-</head>
-<body>
-
-<!-- Institutional Header -->
-<header class="no-print">
-  <div class="header-content">
-    <div class="brand">
-      <h1>DNSC e-Clearance Hub</h1>
-      <p>Davao del Norte State College • Academic Integration & Compliance Portal</p>
-    </div>
-    <div class="auth-widget">
-      <div id="sessionIndicator" class="user-pill">
-        <span>Guest (Public Access)</span>
-      </div>
-      <button id="authBtn" class="btn btn-gold btn-sm" onclick="openLoginModal()">Staff Login</button>
-    </div>
-  </div>
-</header>
-
-<!-- Navigation Tabs -->
-<div class="nav-tabs no-print">
-  <button class="tab-btn active" onclick="showTab('tab-lookup', event)">1. Student Clearance</button>
-  <button class="tab-btn" onclick="showTab('tab-offices', event)">2. Office Sign-Off</button>
-  <button class="tab-btn" onclick="showTab('tab-verify', event)">3. QR Slip Verifier</button>
-  <button class="tab-btn" onclick="showTab('tab-admin', event)">4. Admin & Ingestion</button>
-</div>
-
-<main>
-  <!-- TAB 1: STUDENT LOOKUP & CERTIFICATE -->
-  <div id="tab-lookup" class="tab-pane active no-print">
-    <div class="card">
-      <h2>Student Clearance Status & Certificate</h2>
-      <div class="alert alert-info">
-        Enter a Student ID (e.g. <code>2026-29417</code>). Official clearance certificates can be printed for both cleared students and students with pending departmental deficiencies.
-      </div>
-      <form id="studentSearchForm" onsubmit="searchStudent(event)" style="display:flex; gap:0.5rem; max-width:600px;">
-        <input type="text" id="searchStudentId" placeholder="Enter Student ID (e.g., 2026-29417)" required>
-        <button type="submit" class="btn btn-primary">Lookup Status</button>
-      </form>
-    </div>
-
-    <!-- Student Clearance Display Card -->
-    <div id="studentDetailsCard" class="card" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
-        <div>
-          <h2 id="stuName" style="border:none; margin-bottom:0.25rem;">-</h2>
-          <p style="color:var(--text-muted); font-size:0.9rem;">
-            Student ID: <strong id="stuId">-</strong> (Masked: <span id="stuMasked">-</span>) |
-            Program: <strong id="stuProg">-</strong> | Year Level: <span id="stuYear">-</span>
+  </head>
+  <body>
+    <!-- Institutional Header -->
+    <header class="no-print">
+      <div class="header-content">
+        <div class="brand">
+          <h1>DNSC e-Clearance Hub</h1>
+          <p>
+            Davao del Norte State College • Academic Integration & Compliance
+            Portal
           </p>
         </div>
-        <!-- ACTION BUTTONS: STATUS BADGE + PRINT BUTTON + 1-CLICK FAST-CLEAR -->
-        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-          <span id="stuOverallBadge" class="badge badge-warning">HOLD</span>
-          <button id="printBtn" class="btn btn-gold btn-sm" onclick="window.print()">
-            Print Clearance Document
-          </button>
-          <button id="adminClearBtn" class="btn btn-primary btn-sm" onclick="adminFastClearStudent()" style="display:none;">
-            Admin 1-Click Clear
+        <div class="auth-widget">
+          <div id="sessionIndicator" class="user-pill">
+            <span>Guest (Public Access)</span>
+          </div>
+          <button
+            id="authBtn"
+            class="btn btn-gold btn-sm"
+            onclick="openLoginModal()"
+          >
+            Staff Login
           </button>
         </div>
       </div>
+    </header>
 
-      <div style="margin-top:1rem; padding:0.75rem; background:#f8fafc; border-radius:6px; font-size:0.85rem; border:1px solid #e2e8f0;">
-        Statutory SLA Target Date: <strong id="slaTarget">-</strong> (<span id="slaDays">10</span> business days compliance window)
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs no-print">
+      <button class="tab-btn active" onclick="showTab('tab-lookup', event)">
+        1. Student Clearance
+      </button>
+      <button class="tab-btn" onclick="showTab('tab-offices', event)">
+        2. Office Sign-Off
+      </button>
+      <button class="tab-btn" onclick="showTab('tab-verify', event)">
+        3. QR Slip Verifier
+      </button>
+      <button class="tab-btn" onclick="showTab('tab-admin', event)">
+        4. Admin & Ingestion
+      </button>
+    </div>
+
+    <main>
+      <!-- TAB 1: STUDENT LOOKUP & CERTIFICATE -->
+      <div id="tab-lookup" class="tab-pane active no-print">
+        <div class="card">
+          <h2>Student Clearance Status & Certificate</h2>
+          <div class="alert alert-info">
+            Enter a Student ID (e.g. <code>2026-29417</code>). Official
+            clearance certificates can be printed for both cleared students and
+            students with pending departmental deficiencies.
+          </div>
+          <form
+            id="studentSearchForm"
+            onsubmit="searchStudent(event)"
+            style="display: flex; gap: 0.5rem; max-width: 600px"
+          >
+            <input
+              type="text"
+              id="searchStudentId"
+              placeholder="Enter Student ID (e.g., 2026-29417)"
+              required
+            />
+            <button type="submit" class="btn btn-primary">Lookup Status</button>
+          </form>
+        </div>
+
+        <!-- Student Clearance Display Card -->
+        <div id="studentDetailsCard" class="card" style="display: none">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-start;
+              flex-wrap: wrap;
+              gap: 1rem;
+            "
+          >
+            <div>
+              <h2 id="stuName" style="border: none; margin-bottom: 0.25rem">
+                -
+              </h2>
+              <p style="color: var(--text-muted); font-size: 0.9rem">
+                Student ID: <strong id="stuId">-</strong> (Masked:
+                <span id="stuMasked">-</span>) | Program:
+                <strong id="stuProg">-</strong> | Year Level:
+                <span id="stuYear">-</span>
+              </p>
+            </div>
+            <!-- ACTION BUTTONS: STATUS BADGE + PRINT BUTTON + 1-CLICK FAST-CLEAR -->
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+              "
+            >
+              <span id="stuOverallBadge" class="badge badge-warning">HOLD</span>
+              <button
+                id="printBtn"
+                class="btn btn-gold btn-sm"
+                onclick="window.print()"
+              >
+                Print Clearance Document
+              </button>
+              <button
+                id="adminClearBtn"
+                class="btn btn-primary btn-sm"
+                onclick="adminFastClearStudent()"
+                style="display: none"
+              >
+                Admin 1-Click Clear
+              </button>
+            </div>
+          </div>
+
+          <div
+            style="
+              margin-top: 1rem;
+              padding: 0.75rem;
+              background: #f8fafc;
+              border-radius: 6px;
+              font-size: 0.85rem;
+              border: 1px solid #e2e8f0;
+            "
+          >
+            Statutory SLA Target Date: <strong id="slaTarget">-</strong> (<span
+              id="slaDays"
+              >10</span
+            >
+            business days compliance window)
+          </div>
+
+          <table style="margin-top: 1.25rem">
+            <thead>
+              <tr>
+                <th>Office / Department</th>
+                <th>Clearance Status</th>
+                <th>Remarks / Hold Details</th>
+                <th>Cleared By</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="studentOfficeTableBody"></tbody>
+          </table>
+
+          <!-- QR Certificate Box -->
+          <div id="qrContainer">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+              "
+            >
+              <div style="text-align: left">
+                <h3 style="color: var(--success); margin-bottom: 0.25rem">
+                  Official Digital Clearance Certificate Issued
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted)">
+                  Cryptographically signed by Davao del Norte State College
+                  Security Engine (HS256 + Live DB State Fingerprint).
+                </p>
+              </div>
+              <button class="btn btn-success btn-sm" onclick="window.print()">
+                Print Official Certificate (PDF)
+              </button>
+            </div>
+            <div id="qrcode"></div>
+            <div style="margin-top: 1rem; text-align: left">
+              <p
+                style="
+                  font-size: 0.8rem;
+                  font-weight: 600;
+                  color: var(--text-muted);
+                "
+              >
+                Signed JWT Clearance Slip Token:
+              </p>
+              <div id="jwtTokenDisplay" class="token-box"></div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <table style="margin-top:1.25rem;">
+      <!-- TAB 2: OFFICE SIGN-OFF -->
+      <div id="tab-offices" class="tab-pane no-print">
+        <div id="officeLockScreen" class="lock-screen">
+          <h3>Staff Authentication Required</h3>
+          <p>
+            Please log in with an authorized DNSC staff account to access the
+            clearance queue and perform sign-offs.
+          </p>
+          <button class="btn btn-primary" onclick="openLoginModal()">
+            Login as Staff
+          </button>
+        </div>
+
+        <div id="officePortalContent" style="display: none">
+          <div class="card">
+            <h2>Office Clearance Operations Portal</h2>
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1rem;
+              "
+            >
+              <div style="display: flex; align-items: center; gap: 0.5rem">
+                <label style="margin: 0; font-weight: 600"
+                  >Active Office:</label
+                >
+                <select
+                  id="officeSelect"
+                  onchange="loadOfficeQueue()"
+                  style="width: 260px"
+                >
+                  <option value="LIBRARY">College Library</option>
+                  <option value="ACCOUNTING">Accounting & Bursar Office</option>
+                  <option value="OSA">Office of Student Affairs (OSA)</option>
+                  <option value="REGISTRAR">Office of the Registrar</option>
+                </select>
+              </div>
+              <button
+                class="btn btn-primary btn-sm"
+                onclick="loadOfficeQueue()"
+              >
+                Refresh Queue
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+              "
+            >
+              <h2>Pending Clearance Holds Queue</h2>
+              <span id="queueCountBadge" class="badge badge-info"
+                >0 pending</span
+              >
+            </div>
+            <div id="officeMsg"></div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Student ID</th>
+                  <th>Student Name</th>
+                  <th>Program</th>
+                  <th>Hold Reason / Fine Details</th>
+                  <th>Balance / Due</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="officeQueueTbody">
+                <tr>
+                  <td
+                    colspan="6"
+                    style="text-align: center; color: var(--text-muted)"
+                  >
+                    Loading office queue...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: QR SLIP VERIFIER & TAMPER DEMONSTRATOR -->
+      <div id="tab-verify" class="tab-pane no-print">
+        <div class="card">
+          <h2>QR Code & Slip Cryptographic Verifier</h2>
+          <div class="alert alert-info">
+            Paste any generated JWT clearance slip token below to verify its
+            cryptographic authenticity and check for real-time post-issuance
+            database revocations.
+          </div>
+          <form onsubmit="verifySlip(event)">
+            <div class="form-group">
+              <label>Clearance Slip JWT Token</label>
+              <textarea
+                id="verifyTokenInput"
+                rows="3"
+                placeholder="Paste eyJhbGciOi..."
+                required
+              ></textarea>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap">
+              <button type="submit" class="btn btn-primary">
+                Verify Slip Authenticity
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline"
+                onclick="loadLastGeneratedToken()"
+              >
+                Paste Last Generated Slip
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div id="verifyResultCard" class="card" style="display: none">
+          <h2>Cryptographic Verification Result</h2>
+          <div id="verifyAlert"></div>
+          <div
+            id="verifyDetails"
+            style="margin-top: 1rem; font-size: 0.95rem"
+          ></div>
+
+          <div
+            id="tamperSection"
+            style="
+              margin-top: 1.5rem;
+              padding-top: 1rem;
+              border-top: 1px dashed var(--border);
+              display: none;
+            "
+          >
+            <h3
+              style="
+                font-size: 1rem;
+                color: var(--primary);
+                margin-bottom: 0.5rem;
+              "
+            >
+              Panel Demonstration: Real-Time Revocation Test
+            </h3>
+            <p
+              style="
+                font-size: 0.85rem;
+                color: var(--text-muted);
+                margin-bottom: 0.75rem;
+              "
+            >
+              Click below to introduce an un-cleared hold in the database for
+              this student. Then re-verify to demonstrate instant
+              <strong>409 Conflict</strong> revocation!
+            </p>
+            <button
+              class="btn btn-danger btn-sm"
+              onclick="simulateTamperRevocation()"
+            >
+              Simulate Hold & Verify Revocation
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: ADMIN INGESTION & AUDIT LOGS -->
+      <div id="tab-admin" class="tab-pane no-print">
+        <div id="adminLockScreen" class="lock-screen">
+          <h3>Administrator Privileges Required</h3>
+          <p>
+            Ingestion pipelines, quarantine logs, and institutional summary
+            reports require Registrar Admin privileges.
+          </p>
+          <button
+            class="btn btn-primary"
+            onclick="openLoginModal('registrar_admin')"
+          >
+            Login as Registrar Admin
+          </button>
+        </div>
+
+        <div id="adminPortalContent" style="display: none">
+          <!-- Upstream Telemetry Bar -->
+          <div class="telemetry-bar">
+            <div class="telemetry-item">
+              <div class="telemetry-dot"></div>
+              Core API: <strong>Online (Port 8000)</strong>
+            </div>
+            <div class="telemetry-item">
+              <div class="telemetry-dot"></div>
+              Registrar Upstream: <strong>Connected (Port 8001)</strong>
+            </div>
+            <div class="telemetry-item">
+              <div class="telemetry-dot"></div>
+              Nager.Date SLA: <strong>Active (PH Holidays)</strong>
+            </div>
+            <div class="telemetry-item">
+              <div class="telemetry-dot"></div>
+              File Ingestion: <strong>HMAC-SHA256 Validated</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Ingestion Pipeline Management & Reports</h2>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap">
+              <button class="btn btn-gold" onclick="triggerIngestion()">
+                Trigger Ingestion Pipeline
+              </button>
+              <button class="btn btn-primary" onclick="exportReport('csv')">
+                Export CSV Report
+              </button>
+              <button class="btn btn-primary" onclick="exportReport('json')">
+                Export JSON Report
+              </button>
+              <button class="btn btn-primary" onclick="exportReport('xml')">
+                Export XML Report
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-4" style="margin-bottom: 1.5rem">
+            <div class="stat-card">
+              <div class="stat-lbl">Registrar Synced</div>
+              <div class="stat-val" id="statRegistrar">0</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted)">
+                Active Students Synced
+              </div>
+            </div>
+            <div class="stat-card gold">
+              <div class="stat-lbl">Library Records</div>
+              <div class="stat-val" id="statLibrary">0</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted)">
+                Aggregated Multi-cards
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-lbl">Accounting Records</div>
+              <div class="stat-val" id="statAccounting">0</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted)">
+                Sanitized Balances
+              </div>
+            </div>
+            <div class="stat-card danger">
+              <div class="stat-lbl">Active Holds</div>
+              <div class="stat-val" id="statHolds">0</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted)">
+                Across All 4 Offices
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Quarantine Audit Log (Ingestion Rejections)</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Office</th>
+                  <th>Source Identifier</th>
+                  <th>Rejection Reason</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="quarantineTbody">
+                <tr>
+                  <td
+                    colspan="5"
+                    style="text-align: center; color: var(--text-muted)"
+                  >
+                    No rejections logged.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- PRINTABLE CERTIFICATE / DEFICIENCY REPORT TEMPLATE (Formatted for Print) -->
+    <div
+      id="printableSlip"
+      style="
+        display: none;
+        font-family: &quot;Times New Roman&quot;, Times, serif;
+        padding: 40px;
+        max-width: 800px;
+        margin: 0 auto;
+        color: #000;
+        background: #fff;
+      "
+    >
+      <div
+        style="
+          text-align: center;
+          border-bottom: 2px solid #000;
+          padding-bottom: 15px;
+          margin-bottom: 20px;
+        "
+      >
+        <p
+          style="
+            margin: 0;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+          "
+        >
+          Republic of the Philippines
+        </p>
+        <h1
+          style="
+            margin: 4px 0;
+            font-size: 22px;
+            font-weight: bold;
+            text-transform: uppercase;
+          "
+        >
+          Davao del Norte State College
+        </h1>
+        <p style="margin: 0; font-size: 12px; color: #333">
+          New Visayas, Panabo City, Davao del Norte 8105
+        </p>
+        <p style="margin: 2px 0 0 0; font-size: 11px; font-style: italic">
+          Office of the College Registrar • Academic Integration & Clearance Hub
+        </p>
+      </div>
+
+      <h2
+        id="printDocTitle"
+        style="
+          text-align: center;
+          text-decoration: underline;
+          margin-bottom: 20px;
+          font-size: 18px;
+          letter-spacing: 0.5px;
+        "
+      >
+        OFFICIAL CERTIFICATE OF CLEARANCE
+      </h2>
+
+      <div
+        style="
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          margin-bottom: 15px;
+          font-size: 14px;
+        "
+      >
+        <div>
+          <p><strong>Student Name:</strong> <span id="printName">-</span></p>
+        </div>
+        <div>
+          <p>
+            <strong>Student ID:</strong> <span id="printId">-</span> (<span
+              id="printMasked"
+              >-</span
+            >)
+          </p>
+        </div>
+        <div>
+          <p>
+            <strong>Academic Program:</strong> <span id="printProg">-</span>
+          </p>
+        </div>
+        <div>
+          <p><strong>Year Level:</strong> <span id="printYear">-</span></p>
+        </div>
+      </div>
+
+      <div
+        id="printStatusNotice"
+        style="
+          margin-bottom: 15px;
+          font-size: 12px;
+          padding: 6px;
+          background: #f5f5f5;
+          border: 1px solid #ddd;
+        "
+      >
+        <!-- Injected dynamically -->
+      </div>
+
+      <table
+        style="
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 20px;
+          font-size: 13px;
+        "
+      >
         <thead>
-          <tr>
-            <th>Office / Department</th>
-            <th>Clearance Status</th>
-            <th>Remarks / Hold Details</th>
-            <th>Cleared By</th>
-            <th>Timestamp</th>
+          <tr style="background: #f2f2f2">
+            <th style="border: 1px solid #000; padding: 8px; text-align: left">
+              Office / Department
+            </th>
+            <th
+              style="
+                border: 1px solid #000;
+                padding: 8px;
+                text-align: center;
+                width: 100px;
+              "
+            >
+              Status
+            </th>
+            <th style="border: 1px solid #000; padding: 8px; text-align: left">
+              Cleared By / Remarks
+            </th>
+            <th style="border: 1px solid #000; padding: 8px; text-align: left">
+              Timestamp
+            </th>
           </tr>
         </thead>
-        <tbody id="studentOfficeTableBody"></tbody>
+        <tbody id="printTableBody">
+          <!-- Injected dynamically -->
+        </tbody>
       </table>
 
-      <!-- QR Certificate Box -->
-      <div id="qrContainer">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
-          <div style="text-align:left;">
-            <h3 style="color:var(--success); margin-bottom:0.25rem;">Official Digital Clearance Certificate Issued</h3>
-            <p style="font-size:0.85rem; color:var(--text-muted);">
-              Cryptographically signed by Davao del Norte State College Security Engine (HS256 + Live DB State Fingerprint).
+      <div
+        style="
+          font-size: 11px;
+          margin-bottom: 25px;
+          line-height: 1.5;
+          color: #444;
+          border-left: 3px solid #000;
+          padding-left: 10px;
+        "
+      >
+        <strong>Security & Regulatory Note:</strong> Clearances are processed
+        pursuant to the DNSC Academic Code and Republic Act No. 11032. Official
+        digital certificates are authenticated via HS256 HMAC cryptographic
+        tokens anchored to the live database state-fingerprint.
+      </div>
+
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          margin-top: 25px;
+        "
+      >
+        <div style="text-align: center">
+          <div
+            id="printQR"
+            style="
+              width: 110px;
+              height: 110px;
+              margin: 0 auto;
+              padding: 5px;
+              border: 1px solid #ccc;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+            "
+          ></div>
+          <p
+            id="printQRLabel"
+            style="font-size: 10px; margin-top: 6px; font-weight: bold"
+          >
+            Scan to Cryptographically Verify
+          </p>
+        </div>
+        <div style="text-align: center; min-width: 250px">
+          <div
+            style="
+              border-top: 1.5px solid #000;
+              margin-top: 50px;
+              padding-top: 5px;
+            "
+          >
+            <p style="font-weight: bold; margin: 0; font-size: 14px">
+              COLLEGE REGISTRAR
+            </p>
+            <p style="margin: 0; font-size: 11px; color: #555">
+              Davao del Norte State College
+            </p>
+            <p style="font-size: 10px; margin-top: 4px">
+              Date: <span id="printDate">-</span>
             </p>
           </div>
-          <button class="btn btn-success btn-sm" onclick="window.print()">
-            Print Official Certificate (PDF)
+        </div>
+      </div>
+    </div>
+
+    <!-- STAFF LOGIN MODAL (With Evaluator Quick-Switcher) -->
+    <div id="loginModal" class="modal-overlay">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3 style="font-size: 1.1rem">DNSC Staff Authentication</h3>
+          <button
+            onclick="closeLoginModal()"
+            style="
+              background: none;
+              border: none;
+              color: white;
+              font-size: 1.2rem;
+              cursor: pointer;
+            "
+          >
+            &times;
           </button>
         </div>
-        <div id="qrcode"></div>
-        <div style="margin-top:1rem; text-align:left;">
-          <p style="font-size:0.8rem; font-weight:600; color:var(--text-muted);">Signed JWT Clearance Slip Token:</p>
-          <div id="jwtTokenDisplay" class="token-box"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 2: OFFICE SIGN-OFF -->
-  <div id="tab-offices" class="tab-pane no-print">
-    <div id="officeLockScreen" class="lock-screen">
-      <h3>Staff Authentication Required</h3>
-      <p>Please log in with an authorized DNSC staff account to access the clearance queue and perform sign-offs.</p>
-      <button class="btn btn-primary" onclick="openLoginModal()">Login as Staff</button>
-    </div>
-
-    <div id="officePortalContent" style="display:none;">
-      <div class="card">
-        <h2>Office Clearance Operations Portal</h2>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-          <div style="display:flex; align-items:center; gap:0.5rem;">
-            <label style="margin:0; font-weight:600;">Active Office:</label>
-            <select id="officeSelect" onchange="loadOfficeQueue()" style="width:260px;">
-              <option value="LIBRARY">College Library</option>
-              <option value="ACCOUNTING">Accounting & Bursar Office</option>
-              <option value="OSA">Office of Student Affairs (OSA)</option>
-              <option value="REGISTRAR">Office of the Registrar</option>
+        <div class="modal-body">
+          <div
+            style="
+              margin-bottom: 1rem;
+              padding: 0.6rem;
+              background: #f1f5f9;
+              border-radius: 6px;
+              font-size: 0.85rem;
+            "
+          >
+            <label style="margin-bottom: 0.25rem">Panel Demo Quick-Fill:</label>
+            <select
+              id="quickFillSelect"
+              onchange="handleQuickFill()"
+              style="padding: 0.4rem"
+            >
+              <option value="">-- Select Role for 1-Click Fill --</option>
+              <option value="registrar_admin">
+                Registrar Admin (Full Admin Privileges)
+              </option>
+              <option value="library_staff">
+                Library Staff (College Library Queue)
+              </option>
+              <option value="accounting_staff">
+                Accounting Staff (Bursar Queue)
+              </option>
+              <option value="osa_officer">
+                OSA Officer (Student Affairs Queue)
+              </option>
             </select>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="loadOfficeQueue()">Refresh Queue</button>
+          <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+            <div class="form-group">
+              <label>Username</label>
+              <input
+                type="text"
+                id="loginUsername"
+                required
+                autocomplete="username"
+              />
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input
+                type="password"
+                id="loginPassword"
+                required
+                autocomplete="current-password"
+              />
+            </div>
+            <div
+              id="loginError"
+              style="
+                color: var(--danger);
+                font-size: 0.85rem;
+                margin-top: 0.5rem;
+              "
+            ></div>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              style="width: 100%; margin-top: 0.5rem"
+            >
+              Authenticate Session
+            </button>
+          </form>
         </div>
-      </div>
-
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h2>Pending Clearance Holds Queue</h2>
-          <span id="queueCountBadge" class="badge badge-info">0 pending</span>
-        </div>
-        <div id="officeMsg"></div>
-        <table>
-          <thead>
-            <tr>
-              <th>Student ID</th>
-              <th>Student Name</th>
-              <th>Program</th>
-              <th>Hold Reason / Fine Details</th>
-              <th>Balance / Due</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="officeQueueTbody">
-            <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Loading office queue...</td></tr>
-          </tbody>
-        </table>
       </div>
     </div>
-  </div>
 
-  <!-- TAB 3: QR SLIP VERIFIER & TAMPER DEMONSTRATOR -->
-  <div id="tab-verify" class="tab-pane no-print">
-    <div class="card">
-      <h2>QR Code & Slip Cryptographic Verifier</h2>
-      <div class="alert alert-info">
-        Paste any generated JWT clearance slip token below to verify its cryptographic authenticity and check for real-time post-issuance database revocations.
-      </div>
-      <form onsubmit="verifySlip(event)">
-        <div class="form-group">
-          <label>Clearance Slip JWT Token</label>
-          <textarea id="verifyTokenInput" rows="3" placeholder="Paste eyJhbGciOi..." required></textarea>
-        </div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <button type="submit" class="btn btn-primary">Verify Slip Authenticity</button>
-          <button type="button" class="btn btn-outline" onclick="loadLastGeneratedToken()">Paste Last Generated Slip</button>
-        </div>
-      </form>
-    </div>
+    <script>
+      // --- SESSION STATE ---
+      let currentAuth = null;
+      let lastGeneratedToken = "";
+      let lastVerifiedStudentId = "";
 
-    <div id="verifyResultCard" class="card" style="display:none;">
-      <h2>Cryptographic Verification Result</h2>
-      <div id="verifyAlert"></div>
-      <div id="verifyDetails" style="margin-top:1rem; font-size:0.95rem;"></div>
-      
-      <div id="tamperSection" style="margin-top:1.5rem; padding-top:1rem; border-top:1px dashed var(--border); display:none;">
-        <h3 style="font-size:1rem; color:var(--primary); margin-bottom:0.5rem;">Panel Demonstration: Real-Time Revocation Test</h3>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.75rem;">
-          Click below to introduce an un-cleared hold in the database for this student. Then re-verify to demonstrate instant <strong>409 Conflict</strong> revocation!
-        </p>
-        <button class="btn btn-danger btn-sm" onclick="simulateTamperRevocation()">Simulate Hold & Verify Revocation</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 4: ADMIN INGESTION & AUDIT LOGS -->
-  <div id="tab-admin" class="tab-pane no-print">
-    <div id="adminLockScreen" class="lock-screen">
-      <h3>Administrator Privileges Required</h3>
-      <p>Ingestion pipelines, quarantine logs, and institutional summary reports require Registrar Admin privileges.</p>
-      <button class="btn btn-primary" onclick="openLoginModal('registrar_admin')">Login as Registrar Admin</button>
-    </div>
-
-    <div id="adminPortalContent" style="display:none;">
-      <!-- Upstream Telemetry Bar -->
-      <div class="telemetry-bar">
-        <div class="telemetry-item"><div class="telemetry-dot"></div> Core API: <strong>Online (Port 8000)</strong></div>
-        <div class="telemetry-item"><div class="telemetry-dot"></div> Registrar Upstream: <strong>Connected (Port 8001)</strong></div>
-        <div class="telemetry-item"><div class="telemetry-dot"></div> Nager.Date SLA: <strong>Active (PH Holidays)</strong></div>
-        <div class="telemetry-item"><div class="telemetry-dot"></div> File Ingestion: <strong>HMAC-SHA256 Validated</strong></div>
-      </div>
-
-      <div class="card">
-        <h2>Ingestion Pipeline Management & Reports</h2>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <button class="btn btn-gold" onclick="triggerIngestion()">Trigger Ingestion Pipeline</button>
-          <button class="btn btn-primary" onclick="exportReport('csv')">Export CSV Report</button>
-          <button class="btn btn-primary" onclick="exportReport('json')">Export JSON Report</button>
-          <button class="btn btn-primary" onclick="exportReport('xml')">Export XML Report</button>
-        </div>
-      </div>
-
-      <div class="grid grid-4" style="margin-bottom:1.5rem;">
-        <div class="stat-card">
-          <div class="stat-lbl">Registrar Synced</div>
-          <div class="stat-val" id="statRegistrar">0</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">Active Students Synced</div>
-        </div>
-        <div class="stat-card gold">
-          <div class="stat-lbl">Library Records</div>
-          <div class="stat-val" id="statLibrary">0</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">Aggregated Multi-cards</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-lbl">Accounting Records</div>
-          <div class="stat-val" id="statAccounting">0</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">Sanitized Balances</div>
-        </div>
-        <div class="stat-card danger">
-          <div class="stat-lbl">Active Holds</div>
-          <div class="stat-val" id="statHolds">0</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">Across All 4 Offices</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Quarantine Audit Log (Ingestion Rejections)</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Office</th>
-              <th>Source Identifier</th>
-              <th>Rejection Reason</th>
-              <th>Timestamp</th>
-            </tr>
-          </thead>
-          <tbody id="quarantineTbody">
-            <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No rejections logged.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</main>
-
-<!-- PRINTABLE CERTIFICATE / DEFICIENCY REPORT TEMPLATE (Formatted for Print) -->
-<div id="printableSlip" style="display:none; font-family:'Times New Roman', Times, serif; padding:40px; max-width:800px; margin:0 auto; color:#000; background:#fff;">
-  <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:15px; margin-bottom:20px;">
-    <p style="margin:0; font-size:13px; text-transform:uppercase; letter-spacing:1px;">Republic of the Philippines</p>
-    <h1 style="margin:4px 0; font-size:22px; font-weight:bold; text-transform:uppercase;">Davao del Norte State College</h1>
-    <p style="margin:0; font-size:12px; color:#333;">New Visayas, Panabo City, Davao del Norte 8105</p>
-    <p style="margin:2px 0 0 0; font-size:11px; font-style:italic;">Office of the College Registrar • Academic Integration & Clearance Hub</p>
-  </div>
-
-  <h2 id="printDocTitle" style="text-align:center; text-decoration:underline; margin-bottom:20px; font-size:18px; letter-spacing:0.5px;">OFFICIAL CERTIFICATE OF CLEARANCE</h2>
-
-  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:15px; font-size:14px;">
-    <div><p><strong>Student Name:</strong> <span id="printName">-</span></p></div>
-    <div><p><strong>Student ID:</strong> <span id="printId">-</span> (<span id="printMasked">-</span>)</p></div>
-    <div><p><strong>Academic Program:</strong> <span id="printProg">-</span></p></div>
-    <div><p><strong>Year Level:</strong> <span id="printYear">-</span></p></div>
-  </div>
-
-  <div id="printStatusNotice" style="margin-bottom:15px; font-size:12px; padding:6px; background:#f5f5f5; border:1px solid #ddd;">
-    <!-- Injected dynamically -->
-  </div>
-
-  <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:13px;">
-    <thead>
-      <tr style="background:#f2f2f2;">
-        <th style="border:1px solid #000; padding:8px; text-align:left;">Office / Department</th>
-        <th style="border:1px solid #000; padding:8px; text-align:center; width:100px;">Status</th>
-        <th style="border:1px solid #000; padding:8px; text-align:left;">Cleared By / Remarks</th>
-        <th style="border:1px solid #000; padding:8px; text-align:left;">Timestamp</th>
-      </tr>
-    </thead>
-    <tbody id="printTableBody">
-      <!-- Injected dynamically -->
-    </tbody>
-  </table>
-
-  <div style="font-size:11px; margin-bottom:25px; line-height:1.5; color:#444; border-left:3px solid #000; padding-left:10px;">
-    <strong>Security & Regulatory Note:</strong> Clearances are processed pursuant to the DNSC Academic Code and Republic Act No. 11032. Official digital certificates are authenticated via HS256 HMAC cryptographic tokens anchored to the live database state-fingerprint.
-  </div>
-
-  <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:25px;">
-    <div style="text-align:center;">
-      <div id="printQR" style="width:110px; height:110px; margin:0 auto; padding:5px; border:1px solid #ccc; display:flex; justify-content:center; align-items:center;"></div>
-      <p id="printQRLabel" style="font-size:10px; margin-top:6px; font-weight:bold;">Scan to Cryptographically Verify</p>
-    </div>
-    <div style="text-align:center; min-width:250px;">
-      <div style="border-top:1.5px solid #000; margin-top:50px; padding-top:5px;">
-        <p style="font-weight:bold; margin:0; font-size:14px;">COLLEGE REGISTRAR</p>
-        <p style="margin:0; font-size:11px; color:#555;">Davao del Norte State College</p>
-        <p style="font-size:10px; margin-top:4px;">Date: <span id="printDate">-</span></p>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- STAFF LOGIN MODAL (With Evaluator Quick-Switcher) -->
-<div id="loginModal" class="modal-overlay">
-  <div class="modal-box">
-    <div class="modal-header">
-      <h3 style="font-size:1.1rem;">DNSC Staff Authentication</h3>
-      <button onclick="closeLoginModal()" style="background:none; border:none; color:white; font-size:1.2rem; cursor:pointer;">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div style="margin-bottom:1rem; padding:0.6rem; background:#f1f5f9; border-radius:6px; font-size:0.85rem;">
-        <label style="margin-bottom:0.25rem;">Panel Demo Quick-Fill:</label>
-        <select id="quickFillSelect" onchange="handleQuickFill()" style="padding:0.4rem;">
-          <option value="">-- Select Role for 1-Click Fill --</option>
-          <option value="registrar_admin">Registrar Admin (Full Admin Privileges)</option>
-          <option value="library_staff">Library Staff (College Library Queue)</option>
-          <option value="accounting_staff">Accounting Staff (Bursar Queue)</option>
-          <option value="osa_officer">OSA Officer (Student Affairs Queue)</option>
-        </select>
-      </div>
-      <form id="loginForm" onsubmit="handleLoginSubmit(event)">
-        <div class="form-group">
-          <label>Username</label>
-          <input type="text" id="loginUsername" required autocomplete="username">
-        </div>
-        <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="loginPassword" required autocomplete="current-password">
-        </div>
-        <div id="loginError" style="color:var(--danger); font-size:0.85rem; margin-top:0.5rem;"></div>
-        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">Authenticate Session</button>
-      </form>
-    </div>
-  </div>
-</div>
-
-<script>
-  // --- SESSION STATE ---
-  let currentAuth = null;
-  let lastGeneratedToken = "";
-  let lastVerifiedStudentId = "";
-
-  function checkSession() {
-    const raw = sessionStorage.getItem('dnsc_auth');
-    if (raw) {
-      currentAuth = JSON.parse(raw);
-    }
-    updateSessionUI();
-  }
-
-  function updateSessionUI() {
-    const indicator = document.getElementById('sessionIndicator');
-    const authBtn = document.getElementById('authBtn');
-    const officeLock = document.getElementById('officeLockScreen');
-    const officeContent = document.getElementById('officePortalContent');
-    const adminLock = document.getElementById('adminLockScreen');
-    const adminContent = document.getElementById('adminPortalContent');
-    const adminClearBtn = document.getElementById('adminClearBtn');
-
-    if (currentAuth) {
-      indicator.innerHTML = `<span><strong>${currentAuth.username}</strong> (${currentAuth.office}${currentAuth.isAdmin ? ' | Admin' : ''})</span>`;
-      authBtn.innerText = "Logout";
-      authBtn.className = "btn btn-danger btn-sm";
-      authBtn.onclick = handleLogout;
-
-      officeLock.style.display = 'none';
-      officeContent.style.display = 'block';
-
-      const offSel = document.getElementById('officeSelect');
-      if (!currentAuth.isAdmin) {
-        offSel.value = currentAuth.office;
-        offSel.disabled = true;
-      } else {
-        offSel.disabled = false;
+      function checkSession() {
+        const raw = sessionStorage.getItem("dnsc_auth");
+        if (raw) {
+          currentAuth = JSON.parse(raw);
+        }
+        updateSessionUI();
       }
 
-      if (currentAuth.isAdmin) {
-        adminLock.style.display = 'none';
-        adminContent.style.display = 'block';
-        if (adminClearBtn) adminClearBtn.style.display = 'inline-flex';
-      } else {
-        adminLock.style.display = 'block';
-        adminContent.style.display = 'none';
-        if (adminClearBtn) adminClearBtn.style.display = 'none';
-      }
-    } else {
-      indicator.innerHTML = `<span>Guest (Public Access)</span>`;
-      authBtn.innerText = "Staff Login";
-      authBtn.className = "btn btn-gold btn-sm";
-      authBtn.onclick = () => openLoginModal();
+      function updateSessionUI() {
+        const indicator = document.getElementById("sessionIndicator");
+        const authBtn = document.getElementById("authBtn");
+        const officeLock = document.getElementById("officeLockScreen");
+        const officeContent = document.getElementById("officePortalContent");
+        const adminLock = document.getElementById("adminLockScreen");
+        const adminContent = document.getElementById("adminPortalContent");
+        const adminClearBtn = document.getElementById("adminClearBtn");
 
-      officeLock.style.display = 'block';
-      officeContent.style.display = 'none';
-      adminLock.style.display = 'block';
-      adminContent.style.display = 'none';
-      if (adminClearBtn) adminClearBtn.style.display = 'none';
-    }
-  }
+        if (currentAuth) {
+          indicator.innerHTML = `<span><strong>${currentAuth.username}</strong> (${currentAuth.office}${currentAuth.isAdmin ? " | Admin" : ""})</span>`;
+          authBtn.innerText = "Logout";
+          authBtn.className = "btn btn-danger btn-sm";
+          authBtn.onclick = handleLogout;
 
-  function openLoginModal(prefillUser = "") {
-    document.getElementById('loginModal').classList.add('active');
-    document.getElementById('loginError').innerText = "";
-    if (prefillUser) {
-      document.getElementById('quickFillSelect').value = prefillUser;
-      handleQuickFill();
-    }
-  }
+          officeLock.style.display = "none";
+          officeContent.style.display = "block";
 
-  function closeLoginModal() {
-    document.getElementById('loginModal').classList.remove('active');
-  }
+          const offSel = document.getElementById("officeSelect");
+          if (!currentAuth.isAdmin) {
+            offSel.value = currentAuth.office;
+            offSel.disabled = true;
+          } else {
+            offSel.disabled = false;
+          }
 
-  function handleQuickFill() {
-    const val = document.getElementById('quickFillSelect').value;
-    const u = document.getElementById('loginUsername');
-    const p = document.getElementById('loginPassword');
-    if (val === "registrar_admin") { u.value = "registrar_admin"; p.value = "RegAdmin!2025"; }
-    else if (val === "library_staff") { u.value = "library_staff"; p.value = "LibPass!2025"; }
-    else if (val === "accounting_staff") { u.value = "accounting_staff"; p.value = "AccPass!2025"; }
-    else if (val === "osa_officer") { u.value = "osa_officer"; p.value = "OsaPass!2025"; }
-  }
+          if (currentAuth.isAdmin) {
+            adminLock.style.display = "none";
+            adminContent.style.display = "block";
+            if (adminClearBtn) adminClearBtn.style.display = "inline-flex";
+          } else {
+            adminLock.style.display = "block";
+            adminContent.style.display = "none";
+            if (adminClearBtn) adminClearBtn.style.display = "none";
+          }
+        } else {
+          indicator.innerHTML = `<span>Guest (Public Access)</span>`;
+          authBtn.innerText = "Staff Login";
+          authBtn.className = "btn btn-gold btn-sm";
+          authBtn.onclick = () => openLoginModal();
 
-  async function handleLoginSubmit(e) {
-    e.preventDefault();
-    const u = document.getElementById('loginUsername').value.trim();
-    const p = document.getElementById('loginPassword').value.trim();
-    const errDiv = document.getElementById('loginError');
-
-    try {
-      const res = await fetch('/admin/quarantine-log', {
-        headers: { 'Authorization': 'Basic ' + btoa(`${u}:${p}`) }
-      });
-
-      let office = "LIBRARY";
-      let isAdmin = false;
-
-      if (u === "registrar_admin") { office = "REGISTRAR"; isAdmin = true; }
-      else if (u === "library_staff") { office = "LIBRARY"; }
-      else if (u === "accounting_staff") { office = "ACCOUNTING"; }
-      else if (u === "osa_officer") { office = "OSA"; }
-
-      if (res.status === 401) {
-        errDiv.innerText = "Invalid username or password.";
-        return;
-      }
-
-      currentAuth = { username: u, password: p, office: office, isAdmin: isAdmin };
-      sessionStorage.setItem('dnsc_auth', JSON.stringify(currentAuth));
-      closeLoginModal();
-      updateSessionUI();
-
-      if (document.getElementById('tab-offices').classList.contains('active')) {
-        loadOfficeQueue();
-      }
-    } catch (err) {
-      errDiv.innerText = "Authentication error: " + err.message;
-    }
-  }
-
-  function handleLogout() {
-    sessionStorage.removeItem('dnsc_auth');
-    currentAuth = null;
-    updateSessionUI();
-  }
-
-  function showTab(tabId, ev) {
-    document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    document.getElementById(tabId).classList.add('active');
-    if (ev && ev.target) ev.target.classList.add('active');
-
-    if (tabId === 'tab-offices' && currentAuth) {
-      loadOfficeQueue();
-    } else if (tabId === 'tab-admin' && currentAuth && currentAuth.isAdmin) {
-      loadQuarantineLog();
-    }
-  }
-
-  // --- TAB 1: SEARCH STUDENT & RENDER CERTIFICATE ---
-  async function searchStudent(e) {
-    if (e) e.preventDefault();
-    const studentId = document.getElementById('searchStudentId').value.trim();
-    if (!studentId) return;
-
-    try {
-      const res = await fetch(`/clearance/status/${encodeURIComponent(studentId)}`);
-      if (!res.ok) {
-        const err = await res.json();
-        alert(err.detail || 'Student record not found.');
-        return;
-      }
-      const data = await res.json();
-
-      document.getElementById('studentDetailsCard').style.display = 'block';
-      document.getElementById('stuName').innerText = data.full_name;
-      document.getElementById('stuId').innerText = data.student_id;
-      document.getElementById('stuMasked').innerText = data.masked_id;
-      document.getElementById('stuProg').innerText = data.program;
-      document.getElementById('stuYear').innerText = `Year ${data.year_level}`;
-      document.getElementById('slaTarget').innerText = data.target_completion_date || data.clearance_deadline || 'N/A';
-      document.getElementById('slaDays').innerText = data.business_days_remaining ?? 10;
-
-      // Populate Print Slip Fields
-      document.getElementById('printName').innerText = data.full_name;
-      document.getElementById('printId').innerText = data.student_id;
-      document.getElementById('printMasked').innerText = data.masked_id;
-      document.getElementById('printProg').innerText = data.program;
-      document.getElementById('printYear').innerText = `Year ${data.year_level}`;
-      document.getElementById('printDate').innerText = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-
-      const isCleared = data.is_cleared || data.is_fully_cleared;
-      const badge = document.getElementById('stuOverallBadge');
-      const printBtn = document.getElementById('printBtn');
-      const adminClearBtn = document.getElementById('adminClearBtn');
-
-      if (isCleared) {
-        badge.className = 'badge badge-success';
-        badge.innerText = 'FULLY CLEARED';
-        printBtn.className = 'btn btn-success btn-sm';
-        printBtn.innerHTML = 'Print Official Certificate';
-        document.getElementById('printDocTitle').innerText = 'OFFICIAL CERTIFICATE OF CLEARANCE';
-        document.getElementById('printStatusNotice').innerHTML = '<strong>Official Clearance Status:</strong> FULLY CLEARED — The student has satisfactorily satisfied all obligations across the Office of the Registrar, College Library, Accounting Office, and Office of Student Affairs.';
-        if (adminClearBtn) adminClearBtn.style.display = 'none';
-      } else {
-        badge.className = 'badge badge-danger';
-        badge.innerText = 'CLEARANCE HOLD';
-        printBtn.className = 'btn btn-gold btn-sm';
-        printBtn.innerHTML = 'Print Deficiency Slip';
-        document.getElementById('printDocTitle').innerText = 'OFFICIAL CLEARANCE STATUS & DEFICIENCY REPORT';
-        document.getElementById('printStatusNotice').innerHTML = '<strong>Official Clearance Status:</strong> CLEARANCE HOLD / PENDING OBLIGATIONS — The student has active deficiencies or pending reviews with the offices itemized below.';
-        if (adminClearBtn && currentAuth && currentAuth.isAdmin) {
-          adminClearBtn.style.display = 'inline-flex';
+          officeLock.style.display = "block";
+          officeContent.style.display = "none";
+          adminLock.style.display = "block";
+          adminContent.style.display = "none";
+          if (adminClearBtn) adminClearBtn.style.display = "none";
         }
       }
 
-      // Populate Web Table
-      const tbody = document.getElementById('studentOfficeTableBody');
-      tbody.innerHTML = '';
-      (data.offices || []).forEach(off => {
-        const stBadge = off.status === 'CLEARED' ? '<span class="badge badge-success">CLEARED</span>' :
-                        off.status === 'HOLD' ? '<span class="badge badge-danger">HOLD</span>' :
-                        '<span class="badge badge-warning">PENDING</span>';
-        tbody.innerHTML += `
+      function openLoginModal(prefillUser = "") {
+        document.getElementById("loginModal").classList.add("active");
+        document.getElementById("loginError").innerText = "";
+        if (prefillUser) {
+          document.getElementById("quickFillSelect").value = prefillUser;
+          handleQuickFill();
+        }
+      }
+
+      function closeLoginModal() {
+        document.getElementById("loginModal").classList.remove("active");
+      }
+
+      function handleQuickFill() {
+        const val = document.getElementById("quickFillSelect").value;
+        const u = document.getElementById("loginUsername");
+        const p = document.getElementById("loginPassword");
+        if (val === "registrar_admin") {
+          u.value = "registrar_admin";
+          p.value = "RegAdmin!2025";
+        } else if (val === "library_staff") {
+          u.value = "library_staff";
+          p.value = "LibPass!2025";
+        } else if (val === "accounting_staff") {
+          u.value = "accounting_staff";
+          p.value = "AccPass!2025";
+        } else if (val === "osa_officer") {
+          u.value = "osa_officer";
+          p.value = "OsaPass!2025";
+        }
+      }
+
+      async function handleLoginSubmit(e) {
+        e.preventDefault();
+        const u = document.getElementById("loginUsername").value.trim();
+        const p = document.getElementById("loginPassword").value.trim();
+        const errDiv = document.getElementById("loginError");
+
+        try {
+          const res = await fetch("/admin/quarantine-log", {
+            headers: { Authorization: "Basic " + btoa(`${u}:${p}`) },
+          });
+
+          let office = "LIBRARY";
+          let isAdmin = false;
+
+          if (u === "registrar_admin") {
+            office = "REGISTRAR";
+            isAdmin = true;
+          } else if (u === "library_staff") {
+            office = "LIBRARY";
+          } else if (u === "accounting_staff") {
+            office = "ACCOUNTING";
+          } else if (u === "osa_officer") {
+            office = "OSA";
+          }
+
+          if (res.status === 401) {
+            errDiv.innerText = "Invalid username or password.";
+            return;
+          }
+
+          currentAuth = {
+            username: u,
+            password: p,
+            office: office,
+            isAdmin: isAdmin,
+          };
+          sessionStorage.setItem("dnsc_auth", JSON.stringify(currentAuth));
+          closeLoginModal();
+          updateSessionUI();
+
+          if (
+            document.getElementById("tab-offices").classList.contains("active")
+          ) {
+            loadOfficeQueue();
+          }
+        } catch (err) {
+          errDiv.innerText = "Authentication error: " + err.message;
+        }
+      }
+
+      function handleLogout() {
+        sessionStorage.removeItem("dnsc_auth");
+        currentAuth = null;
+        updateSessionUI();
+      }
+
+      function showTab(tabId, ev) {
+        document
+          .querySelectorAll(".tab-pane")
+          .forEach((el) => el.classList.remove("active"));
+        document
+          .querySelectorAll(".tab-btn")
+          .forEach((el) => el.classList.remove("active"));
+        document.getElementById(tabId).classList.add("active");
+        if (ev && ev.target) ev.target.classList.add("active");
+
+        if (tabId === "tab-offices" && currentAuth) {
+          loadOfficeQueue();
+        } else if (
+          tabId === "tab-admin" &&
+          currentAuth &&
+          currentAuth.isAdmin
+        ) {
+          loadQuarantineLog();
+        }
+      }
+
+      // --- TAB 1: SEARCH STUDENT & RENDER CERTIFICATE ---
+      async function searchStudent(e) {
+        if (e) e.preventDefault();
+        const studentId = document
+          .getElementById("searchStudentId")
+          .value.trim();
+        if (!studentId) return;
+
+        try {
+          const res = await fetch(
+            `/clearance/status/${encodeURIComponent(studentId)}`,
+          );
+          if (!res.ok) {
+            const err = await res.json();
+            alert(err.detail || "Student record not found.");
+            return;
+          }
+          const data = await res.json();
+
+          document.getElementById("studentDetailsCard").style.display = "block";
+          document.getElementById("stuName").innerText = data.full_name;
+          document.getElementById("stuId").innerText = data.student_id;
+          document.getElementById("stuMasked").innerText = data.masked_id;
+          document.getElementById("stuProg").innerText = data.program;
+          document.getElementById("stuYear").innerText =
+            `Year ${data.year_level}`;
+          document.getElementById("slaTarget").innerText =
+            data.target_completion_date || data.clearance_deadline || "N/A";
+          document.getElementById("slaDays").innerText =
+            data.business_days_remaining ?? 10;
+
+          // Populate Print Slip Fields
+          document.getElementById("printName").innerText = data.full_name;
+          document.getElementById("printId").innerText = data.student_id;
+          document.getElementById("printMasked").innerText = data.masked_id;
+          document.getElementById("printProg").innerText = data.program;
+          document.getElementById("printYear").innerText =
+            `Year ${data.year_level}`;
+          document.getElementById("printDate").innerText =
+            new Date().toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            });
+
+          const isCleared = data.is_cleared || data.is_fully_cleared;
+          const badge = document.getElementById("stuOverallBadge");
+          const printBtn = document.getElementById("printBtn");
+          const adminClearBtn = document.getElementById("adminClearBtn");
+
+          if (isCleared) {
+            badge.className = "badge badge-success";
+            badge.innerText = "FULLY CLEARED";
+            printBtn.className = "btn btn-success btn-sm";
+            printBtn.innerHTML = "Print Official Certificate";
+            document.getElementById("printDocTitle").innerText =
+              "OFFICIAL CERTIFICATE OF CLEARANCE";
+            document.getElementById("printStatusNotice").innerHTML =
+              "<strong>Official Clearance Status:</strong> FULLY CLEARED — The student has satisfactorily satisfied all obligations across the Office of the Registrar, College Library, Accounting Office, and Office of Student Affairs.";
+            if (adminClearBtn) adminClearBtn.style.display = "none";
+          } else {
+            badge.className = "badge badge-danger";
+            badge.innerText = "CLEARANCE HOLD";
+            printBtn.className = "btn btn-gold btn-sm";
+            printBtn.innerHTML = "Print Deficiency Slip";
+            document.getElementById("printDocTitle").innerText =
+              "OFFICIAL CLEARANCE STATUS & DEFICIENCY REPORT";
+            document.getElementById("printStatusNotice").innerHTML =
+              "<strong>Official Clearance Status:</strong> CLEARANCE HOLD / PENDING OBLIGATIONS — The student has active deficiencies or pending reviews with the offices itemized below.";
+            if (adminClearBtn && currentAuth && currentAuth.isAdmin) {
+              adminClearBtn.style.display = "inline-flex";
+            }
+          }
+
+          // Populate Web Table
+          const tbody = document.getElementById("studentOfficeTableBody");
+          tbody.innerHTML = "";
+          (data.offices || []).forEach((off) => {
+            const stBadge =
+              off.status === "CLEARED"
+                ? '<span class="badge badge-success">CLEARED</span>'
+                : off.status === "HOLD"
+                  ? '<span class="badge badge-danger">HOLD</span>'
+                  : '<span class="badge badge-warning">PENDING</span>';
+            tbody.innerHTML += `
           <tr>
             <td><strong>${off.office}</strong></td>
             <td>${stBadge}</td>
-            <td style="color:${off.hold_reason ? 'var(--danger)' : 'var(--text-muted)'};">${off.hold_reason || 'No active holds'}</td>
-            <td>${off.cleared_by || '—'}</td>
-            <td>${off.cleared_at ? new Date(off.cleared_at).toLocaleString() : '—'}</td>
+            <td style="color:${off.hold_reason ? "var(--danger)" : "var(--text-muted)"};">${off.hold_reason || "No active holds"}</td>
+            <td>${off.cleared_by || "—"}</td>
+            <td>${off.cleared_at ? new Date(off.cleared_at).toLocaleString() : "—"}</td>
           </tr>
         `;
-      });
+          });
 
-      // Populate Print Table
-      const printTbody = document.getElementById('printTableBody');
-      printTbody.innerHTML = '';
-      (data.offices || []).forEach(off => {
-        printTbody.innerHTML += `
+          // Populate Print Table
+          const printTbody = document.getElementById("printTableBody");
+          printTbody.innerHTML = "";
+          (data.offices || []).forEach((off) => {
+            printTbody.innerHTML += `
           <tr>
             <td style="border:1px solid #000; padding:6px;">${off.office}</td>
             <td style="border:1px solid #000; padding:6px; text-align:center; font-weight:bold;">${off.status}</td>
-            <td style="border:1px solid #000; padding:6px;">${off.hold_reason || off.cleared_by || 'Cleared by Authorized Staff'}</td>
+            <td style="border:1px solid #000; padding:6px;">${off.hold_reason || off.cleared_by || "Cleared by Authorized Staff"}</td>
             <td style="border:1px solid #000; padding:6px;">${off.cleared_at ? new Date(off.cleared_at).toLocaleDateString() : new Date().toLocaleDateString()}</td>
           </tr>
         `;
-      });
-
-      // Render Dynamic QR Codes
-      const qrContainer = document.getElementById('qrContainer');
-      const qrcodeDiv = document.getElementById('qrcode');
-      const printQRDiv = document.getElementById('printQR');
-      const printQRLabel = document.getElementById('printQRLabel');
-      qrcodeDiv.innerHTML = '';
-      printQRDiv.innerHTML = '';
-
-      if (isCleared && data.clearance_slip_token) {
-        lastGeneratedToken = data.clearance_slip_token;
-        qrContainer.style.display = 'block';
-        document.getElementById('jwtTokenDisplay').innerText = data.clearance_slip_token;
-        printQRLabel.innerText = "Scan to Cryptographically Verify";
-        if (typeof QRCode !== 'undefined') {
-          new QRCode(qrcodeDiv, {
-            text: data.clearance_slip_token,
-            width: 175,
-            height: 175,
-            colorDark: "#0f3460",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.M
           });
-          new QRCode(printQRDiv, {
-            text: data.clearance_slip_token,
-            width: 100,
-            height: 100,
-            colorDark: "#000000",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.M
-          });
+
+          // Render Dynamic QR Codes
+          const qrContainer = document.getElementById("qrContainer");
+          const qrcodeDiv = document.getElementById("qrcode");
+          const printQRDiv = document.getElementById("printQR");
+          const printQRLabel = document.getElementById("printQRLabel");
+          qrcodeDiv.innerHTML = "";
+          printQRDiv.innerHTML = "";
+
+          if (isCleared && data.clearance_slip_token) {
+            lastGeneratedToken = data.clearance_slip_token;
+            qrContainer.style.display = "block";
+            document.getElementById("jwtTokenDisplay").innerText =
+              data.clearance_slip_token;
+            printQRLabel.innerText = "Scan to Cryptographically Verify";
+            if (typeof QRCode !== "undefined") {
+              new QRCode(qrcodeDiv, {
+                text: data.clearance_slip_token,
+                width: 175,
+                height: 175,
+                colorDark: "#0f3460",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M,
+              });
+              new QRCode(printQRDiv, {
+                text: data.clearance_slip_token,
+                width: 100,
+                height: 100,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M,
+              });
+            }
+          } else {
+            qrContainer.style.display = "none";
+            printQRDiv.innerHTML =
+              '<span style="font-size:9px; color:#888;">QR REQUIRES FULL CLEARANCE</span>';
+            printQRLabel.innerText = "Official QR Unissued (Pending Holds)";
+          }
+        } catch (err) {
+          alert("Error querying student clearance: " + err.message);
         }
-      } else {
-        qrContainer.style.display = 'none';
-        printQRDiv.innerHTML = '<span style="font-size:9px; color:#888;">QR REQUIRES FULL CLEARANCE</span>';
-        printQRLabel.innerText = "Official QR Unissued (Pending Holds)";
-      }
-    } catch (err) {
-      alert('Error querying student clearance: ' + err.message);
-    }
-  }
-
-  // --- DEMO FAST-CLEAR: 1-CLICK RESOLVE FOR PANEL ---
-  async function adminFastClearStudent() {
-    if (!currentAuth || !currentAuth.isAdmin) {
-      alert('Registrar Admin privileges required. Please log in as registrar_admin.');
-      openLoginModal('registrar_admin');
-      return;
-    }
-    const studentId = document.getElementById('stuId').innerText;
-    if (!studentId || studentId === '-') return;
-
-    if (!confirm(`Perform administrative sign-off across all 4 offices for ${studentId}?`)) return;
-
-    try {
-      const offices = ['REGISTRAR', 'LIBRARY', 'ACCOUNTING', 'OSA'];
-      for (const off of offices) {
-        await fetch(`/offices/${off}/sign-off`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Basic ' + btoa(`${currentAuth.username}:${currentAuth.password}`)
-          },
-          body: JSON.stringify({ student_id: studentId, remarks: "Administrative clearance sign-off" })
-        });
-      }
-      alert(`Student ${studentId} cleared across all 4 offices! Reloading clearance certificate...`);
-      searchStudent();
-    } catch (e) {
-      alert('Fast-Clear Error: ' + e.message);
-    }
-  }
-
-  // --- TAB 2: OFFICE QUEUE & SIGN-OFF ---
-  async function loadOfficeQueue() {
-    if (!currentAuth) return;
-    const office = document.getElementById('officeSelect').value;
-    const msg = document.getElementById('officeMsg');
-    const tbody = document.getElementById('officeQueueTbody');
-    msg.innerHTML = '';
-
-    try {
-      const res = await fetch(`/offices/${office}/queue`, {
-        headers: { 'Authorization': 'Basic ' + btoa(`${currentAuth.username}:${currentAuth.password}`) }
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || 'Failed to load queue');
       }
 
-      const raw = await res.json();
-      const items = Array.isArray(raw) ? raw : (raw.items || []);
+      // --- DEMO FAST-CLEAR: 1-CLICK RESOLVE FOR PANEL ---
+      async function adminFastClearStudent() {
+        if (!currentAuth || !currentAuth.isAdmin) {
+          alert(
+            "Registrar Admin privileges required. Please log in as registrar_admin.",
+          );
+          openLoginModal("registrar_admin");
+          return;
+        }
+        const studentId = document.getElementById("stuId").innerText;
+        if (!studentId || studentId === "-") return;
 
-      document.getElementById('queueCountBadge').innerText = `${items.length} pending`;
-      tbody.innerHTML = '';
+        if (
+          !confirm(
+            `Perform administrative sign-off across all 4 offices for ${studentId}?`,
+          )
+        )
+          return;
 
-      if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--success); padding:1.5rem;">All student clearance obligations are cleared for ${office}!</td></tr>`;
-        return;
+        try {
+          const offices = ["REGISTRAR", "LIBRARY", "ACCOUNTING", "OSA"];
+          for (const off of offices) {
+            await fetch(`/offices/${off}/sign-off`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization:
+                  "Basic " +
+                  btoa(`${currentAuth.username}:${currentAuth.password}`),
+              },
+              body: JSON.stringify({
+                student_id: studentId,
+                remarks: "Administrative clearance sign-off",
+              }),
+            });
+          }
+          alert(
+            `Student ${studentId} cleared across all 4 offices! Reloading clearance certificate...`,
+          );
+          searchStudent();
+        } catch (e) {
+          alert("Fast-Clear Error: " + e.message);
+        }
       }
 
-      items.forEach(row => {
-        tbody.innerHTML += `
+      // --- TAB 2: OFFICE QUEUE & SIGN-OFF ---
+      async function loadOfficeQueue() {
+        if (!currentAuth) return;
+        const office = document.getElementById("officeSelect").value;
+        const msg = document.getElementById("officeMsg");
+        const tbody = document.getElementById("officeQueueTbody");
+        msg.innerHTML = "";
+
+        try {
+          const res = await fetch(`/offices/${office}/queue`, {
+            headers: {
+              Authorization:
+                "Basic " +
+                btoa(`${currentAuth.username}:${currentAuth.password}`),
+            },
+          });
+          if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || "Failed to load queue");
+          }
+
+          const raw = await res.json();
+          const items = Array.isArray(raw) ? raw : raw.items || [];
+
+          document.getElementById("queueCountBadge").innerText =
+            `${items.length} pending`;
+          tbody.innerHTML = "";
+
+          if (items.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--success); padding:1.5rem;">All student clearance obligations are cleared for ${office}!</td></tr>`;
+            return;
+          }
+
+          items.forEach((row) => {
+            tbody.innerHTML += `
           <tr>
             <td><strong>${row.student_id}</strong></td>
             <td>${row.student_name}</td>
@@ -914,70 +1763,81 @@
             </td>
           </tr>
         `;
-      });
-    } catch (err) {
-      msg.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger);">Error loading office queue.</td></tr>`;
-    }
-  }
-
-  async function signOffStudent(studentId) {
-    if (!currentAuth) return;
-    const office = document.getElementById('officeSelect').value;
-    const remarks = prompt(`Enter official sign-off remarks for Student ${studentId}:`, "Obligations satisfied and cleared by staff");
-    if (remarks === null) return;
-
-    try {
-      const res = await fetch(`/offices/${office}/sign-off`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Basic ' + btoa(`${currentAuth.username}:${currentAuth.password}`)
-        },
-        body: JSON.stringify({ student_id: studentId, remarks: remarks || "Cleared" })
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || 'Sign-off failed');
+          });
+        } catch (err) {
+          msg.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger);">Error loading office queue.</td></tr>`;
+        }
       }
-      alert(`Student ${studentId} cleared successfully in ${office}!`);
-      loadOfficeQueue();
-    } catch (err) {
-      alert('Sign-off Error: ' + err.message);
-    }
-  }
 
-  // --- TAB 3: VERIFY SLIP & TAMPER SIMULATOR ---
-  function loadLastGeneratedToken() {
-    if (lastGeneratedToken) {
-      document.getElementById('verifyTokenInput').value = lastGeneratedToken;
-    } else {
-      alert('No slip generated in this session yet. Look up a fully cleared student in Tab 1 first!');
-    }
-  }
+      async function signOffStudent(studentId) {
+        if (!currentAuth) return;
+        const office = document.getElementById("officeSelect").value;
+        const remarks = prompt(
+          `Enter official sign-off remarks for Student ${studentId}:`,
+          "Obligations satisfied and cleared by staff",
+        );
+        if (remarks === null) return;
 
-  async function verifySlip(e) {
-    if (e) e.preventDefault();
-    const token = document.getElementById('verifyTokenInput').value.trim();
-    const card = document.getElementById('verifyResultCard');
-    const alertDiv = document.getElementById('verifyAlert');
-    const detailsDiv = document.getElementById('verifyDetails');
-    const tamperSec = document.getElementById('tamperSection');
-    if (!token) return;
+        try {
+          const res = await fetch(`/offices/${office}/sign-off`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization:
+                "Basic " +
+                btoa(`${currentAuth.username}:${currentAuth.password}`),
+            },
+            body: JSON.stringify({
+              student_id: studentId,
+              remarks: remarks || "Cleared",
+            }),
+          });
+          if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || "Sign-off failed");
+          }
+          alert(`Student ${studentId} cleared successfully in ${office}!`);
+          loadOfficeQueue();
+        } catch (err) {
+          alert("Sign-off Error: " + err.message);
+        }
+      }
 
-    try {
-      const res = await fetch('/verify-slip', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: token })
-      });
+      // --- TAB 3: VERIFY SLIP & TAMPER SIMULATOR ---
+      function loadLastGeneratedToken() {
+        if (lastGeneratedToken) {
+          document.getElementById("verifyTokenInput").value =
+            lastGeneratedToken;
+        } else {
+          alert(
+            "No slip generated in this session yet. Look up a fully cleared student in Tab 1 first!",
+          );
+        }
+      }
 
-      card.style.display = 'block';
-      if (res.status === 200) {
-        const data = await res.json();
-        lastVerifiedStudentId = data.student_id;
-        alertDiv.innerHTML = `<div class="alert alert-success"><strong>VALID & AUTHENTIC CERTIFICATE</strong>: ${data.message}</div>`;
-        detailsDiv.innerHTML = `
+      async function verifySlip(e) {
+        if (e) e.preventDefault();
+        const token = document.getElementById("verifyTokenInput").value.trim();
+        const card = document.getElementById("verifyResultCard");
+        const alertDiv = document.getElementById("verifyAlert");
+        const detailsDiv = document.getElementById("verifyDetails");
+        const tamperSec = document.getElementById("tamperSection");
+        if (!token) return;
+
+        try {
+          const res = await fetch("/verify-slip", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: token }),
+          });
+
+          card.style.display = "block";
+          if (res.status === 200) {
+            const data = await res.json();
+            lastVerifiedStudentId = data.student_id;
+            alertDiv.innerHTML = `<div class="alert alert-success"><strong>VALID & AUTHENTIC CERTIFICATE</strong>: ${data.message}</div>`;
+            detailsDiv.innerHTML = `
           <div style="background:#f8fafc; padding:1rem; border-radius:6px; border:1px solid #e2e8f0;">
             <p><strong>Student Name:</strong> ${data.student_name}</p>
             <p><strong>Student ID:</strong> ${data.student_id} (${data.masked_id})</p>
@@ -987,171 +1847,215 @@
             <p style="margin-top:0.5rem;"><strong>DB State Fingerprint (SHA-256):</strong> <code style="word-break:break-all;">${data.state_fingerprint}</code></p>
           </div>
         `;
-        tamperSec.style.display = 'block';
-      } else if (res.status === 409) {
-        const err = await res.json();
-        alertDiv.innerHTML = `<div class="alert alert-danger"><strong>REVOKED / COMPROMISED (409 Conflict)</strong>: ${err.detail}</div>`;
-        detailsDiv.innerHTML = `<p style="color:var(--danger); font-size:0.9rem;">The cryptographic slip is genuine, but the live database state has changed since issuance (e.g., hold added or clearance modified).</p>`;
-        tamperSec.style.display = 'none';
-      } else {
-        const err = await res.json();
-        alertDiv.innerHTML = `<div class="alert alert-danger"><strong>VERIFICATION REJECTED</strong>: ${err.detail || 'Invalid cryptographic token'}</div>`;
-        detailsDiv.innerHTML = '';
-        tamperSec.style.display = 'none';
-      }
-    } catch (err) {
-      card.style.display = 'block';
-      alertDiv.innerHTML = `<div class="alert alert-danger">Network Error: ${err.message}</div>`;
-    }
-  }
-
-  async function simulateTamperRevocation() {
-    if (!lastVerifiedStudentId) return;
-    if (!confirm(`Simulate introducing an uncleared Library hold for ${lastVerifiedStudentId}? This will prove live 409 revocation to your panel.`)) return;
-
-    try {
-      const res = await fetch(`/offices/LIBRARY/sign-off`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Basic ' + btoa('library_staff:LibPass!2025')
-        },
-        body: JSON.stringify({ student_id: lastVerifiedStudentId, status: 'HOLD', remarks: 'Unreturned Physics Lab Manual (Demo Revocation)' })
-      });
-      alert('Simulated hold added! Now re-verifying the exact same token to demonstrate instant 409 revocation.');
-      verifySlip();
-    } catch (e) {
-      alert('Tamper simulation error: ' + e.message);
-    }
-  }
-
-  // --- TAB 4: ADMIN TRIGGER & REPORTS ---
-  async function triggerIngestion() {
-    if (!currentAuth || !currentAuth.isAdmin) {
-      alert('Registrar Admin privileges required.');
-      return;
-    }
-
-    try {
-      const res = await fetch('/admin/trigger-import', {
-        method: 'POST',
-        headers: { 'Authorization': 'Basic ' + btoa(`${currentAuth.username}:${currentAuth.password}`) }
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || 'Admin authentication failed');
+            tamperSec.style.display = "block";
+          } else if (res.status === 409) {
+            const err = await res.json();
+            alertDiv.innerHTML = `<div class="alert alert-danger"><strong>REVOKED / COMPROMISED (409 Conflict)</strong>: ${err.detail}</div>`;
+            detailsDiv.innerHTML = `<p style="color:var(--danger); font-size:0.9rem;">The cryptographic slip is genuine, but the live database state has changed since issuance (e.g., hold added or clearance modified).</p>`;
+            tamperSec.style.display = "none";
+          } else {
+            const err = await res.json();
+            alertDiv.innerHTML = `<div class="alert alert-danger"><strong>VERIFICATION REJECTED</strong>: ${err.detail || "Invalid cryptographic token"}</div>`;
+            detailsDiv.innerHTML = "";
+            tamperSec.style.display = "none";
+          }
+        } catch (err) {
+          card.style.display = "block";
+          alertDiv.innerHTML = `<div class="alert alert-danger">Network Error: ${err.message}</div>`;
+        }
       }
 
-      const data = await res.json();
-      document.getElementById('statRegistrar').innerText =
-        data.registrar?.imported_count || data.registrar?.synced || data.total_students || 0;
-      document.getElementById('statLibrary').innerText =
-        data.library?.records_processed || data.library?.ingested || 0;
-      document.getElementById('statAccounting').innerText =
-        data.accounting?.records_processed || data.accounting?.ingested || 0;
-      document.getElementById('statHolds').innerText =
-        data.total_holds !== undefined ? data.total_holds : 0;
+      async function simulateTamperRevocation() {
+        if (!lastVerifiedStudentId) return;
+        if (
+          !confirm(
+            `Simulate introducing an uncleared Library hold for ${lastVerifiedStudentId}? This will prove live 409 revocation to your panel.`,
+          )
+        )
+          return;
 
-      loadQuarantineLog();
-      alert('Ingestion pipeline successfully synchronized upstream Registrar, Library, and Accounting records!');
-    } catch (err) {
-      alert('Ingestion Error: ' + err.message);
-    }
-  }
-
-  async function loadQuarantineLog() {
-    if (!currentAuth || !currentAuth.isAdmin) return;
-    try {
-      const res = await fetch('/admin/quarantine-log', {
-        headers: { 'Authorization': 'Basic ' + btoa(`${currentAuth.username}:${currentAuth.password}`) }
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      const tbody = document.getElementById('quarantineTbody');
-      tbody.innerHTML = '';
-      if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No rejections logged.</td></tr>';
-        return;
+        try {
+          const res = await fetch(`/offices/LIBRARY/sign-off`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Basic " + btoa("library_staff:LibPass!2025"),
+            },
+            body: JSON.stringify({
+              student_id: lastVerifiedStudentId,
+              status: "HOLD",
+              remarks: "Unreturned Physics Lab Manual (Demo Revocation)",
+            }),
+          });
+          alert(
+            "Simulated hold added! Now re-verifying the exact same token to demonstrate instant 409 revocation.",
+          );
+          verifySlip();
+        } catch (e) {
+          alert("Tamper simulation error: " + e.message);
+        }
       }
-      data.forEach(r => {
-        tbody.innerHTML += `
+
+      // --- TAB 4: ADMIN TRIGGER & REPORTS ---
+      async function triggerIngestion() {
+        if (!currentAuth || !currentAuth.isAdmin) {
+          alert("Registrar Admin privileges required.");
+          return;
+        }
+
+        try {
+          const res = await fetch("/admin/trigger-import", {
+            method: "POST",
+            headers: {
+              Authorization:
+                "Basic " +
+                btoa(`${currentAuth.username}:${currentAuth.password}`),
+            },
+          });
+          if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || "Admin authentication failed");
+          }
+
+          const data = await res.json();
+          document.getElementById("statRegistrar").innerText =
+            data.registrar?.imported_count ||
+            data.registrar?.synced ||
+            data.total_students ||
+            0;
+          document.getElementById("statLibrary").innerText =
+            data.library?.records_processed || data.library?.ingested || 0;
+          document.getElementById("statAccounting").innerText =
+            data.accounting?.records_processed ||
+            data.accounting?.ingested ||
+            0;
+          document.getElementById("statHolds").innerText =
+            data.total_holds !== undefined ? data.total_holds : 0;
+
+          loadQuarantineLog();
+          alert(
+            "Ingestion pipeline successfully synchronized upstream Registrar, Library, and Accounting records!",
+          );
+        } catch (err) {
+          alert("Ingestion Error: " + err.message);
+        }
+      }
+
+      async function loadQuarantineLog() {
+        if (!currentAuth || !currentAuth.isAdmin) return;
+        try {
+          const res = await fetch("/admin/quarantine-log", {
+            headers: {
+              Authorization:
+                "Basic " +
+                btoa(`${currentAuth.username}:${currentAuth.password}`),
+            },
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          const tbody = document.getElementById("quarantineTbody");
+          tbody.innerHTML = "";
+          if (!data || data.length === 0) {
+            tbody.innerHTML =
+              '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No rejections logged.</td></tr>';
+            return;
+          }
+          data.forEach((r) => {
+            tbody.innerHTML += `
           <tr>
             <td>${r.id}</td>
             <td><span class="badge badge-warning">${r.office}</span></td>
             <td><code>${r.source_identifier}</code></td>
             <td style="color:var(--danger);">${r.rejection_reason}</td>
-            <td>${r.created_at ? new Date(r.created_at).toLocaleTimeString() : '—'}</td>
+            <td>${r.created_at ? new Date(r.created_at).toLocaleTimeString() : "—"}</td>
           </tr>
         `;
+          });
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      function exportReport(fmt) {
+        window.open(`/reports/clearance-summary?format=${fmt}`, "_blank");
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        checkSession();
       });
-    } catch (e) {
-      console.error(e);
-    }
-  }
+    </script>
+    <script>
+      (function () {
+        // Gate Quarantine & Audit Logs until "Trigger Ingestion Pipeline" is clicked in the current session
+        window._pipelineTriggeredInSession = false;
+        const _origFetch = window.fetch;
 
-  function exportReport(fmt) {
-    window.open(`/reports/clearance-summary?format=${fmt}`, '_blank');
-  }
+        window.fetch = async function (input, init) {
+          const url =
+            typeof input === "string"
+              ? input
+              : input && input.url
+                ? input.url
+                : "";
 
-  window.addEventListener('DOMContentLoaded', () => {
-    checkSession();
-  });
-</script>
-<script>
-(function() {
-    // Gate Quarantine & Audit Logs until "Trigger Ingestion Pipeline" is clicked in the current session
-    window._pipelineTriggeredInSession = false;
-    const _origFetch = window.fetch;
-
-    window.fetch = async function(input, init) {
-        const url = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
-
-        // Detect when Trigger Ingestion Pipeline is clicked
-        if (url.includes('/admin/trigger-import') || url.includes('/pipeline/run')) {
+          // Detect when Trigger Ingestion Pipeline is clicked
+          if (
+            url.includes("/admin/trigger-import") ||
+            url.includes("/pipeline/run")
+          ) {
             window._pipelineTriggeredInSession = true;
-        }
+          }
 
-        // Hold back quarantine/audit log display until Trigger Ingestion Pipeline has been clicked
-        if (!window._pipelineTriggeredInSession && (url.includes('/admin/quarantine-log') || url.includes('/admin/audit-logs') || url.includes('/pipeline/quarantine'))) {
+          // Hold back quarantine/audit log display until Trigger Ingestion Pipeline has been clicked
+          if (
+            !window._pipelineTriggeredInSession &&
+            (url.includes("/admin/quarantine-log") ||
+              url.includes("/admin/audit-logs") ||
+              url.includes("/pipeline/quarantine"))
+          ) {
             return new Response(JSON.stringify([]), {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' }
+              status: 200,
+              headers: { "Content-Type": "application/json" },
             });
+          }
+
+          return _origFetch.apply(this, arguments);
+        };
+
+        // Ensure any button displaying "Logout" or "Log Out" is styled Red, and resets the pipeline gate on click
+        function enforceLogoutButtonStyle() {
+          document.querySelectorAll("button, .btn").forEach((btn) => {
+            const txt = (btn.textContent || "").trim().toLowerCase();
+            if (txt === "logout" || txt === "log out") {
+              btn.classList.add("btn-logout");
+              btn.style.setProperty("background-color", "#a92219", "important");
+              btn.style.setProperty("color", "#ffffff", "important");
+              btn.style.setProperty("border-color", "#78140d", "important");
+              if (!btn.dataset.resetBound) {
+                btn.addEventListener("click", () => {
+                  window._pipelineTriggeredInSession = false;
+                });
+                btn.dataset.resetBound = "true";
+              }
+            } else if (btn.classList.contains("btn-logout")) {
+              btn.classList.remove("btn-logout");
+              btn.style.removeProperty("background-color");
+              btn.style.removeProperty("color");
+              btn.style.removeProperty("border-color");
+            }
+          });
         }
 
-        return _origFetch.apply(this, arguments);
-    };
-
-    // Ensure any button displaying "Logout" or "Log Out" is styled Red, and resets the pipeline gate on click
-    function enforceLogoutButtonStyle() {
-        document.querySelectorAll('button, .btn').forEach(btn => {
-            const txt = (btn.textContent || '').trim().toLowerCase();
-            if (txt === 'logout' || txt === 'log out') {
-                btn.classList.add('btn-logout');
-                btn.style.setProperty('background-color', '#a92219', 'important');
-                btn.style.setProperty('color', '#ffffff', 'important');
-                btn.style.setProperty('border-color', '#78140d', 'important');
-                if (!btn.dataset.resetBound) {
-                    btn.addEventListener('click', () => {
-                        window._pipelineTriggeredInSession = false;
-                    });
-                    btn.dataset.resetBound = 'true';
-                }
-            } else if (btn.classList.contains('btn-logout')) {
-                btn.classList.remove('btn-logout');
-                btn.style.removeProperty('background-color');
-                btn.style.removeProperty('color');
-                btn.style.removeProperty('border-color');
-            }
+        document.addEventListener("DOMContentLoaded", enforceLogoutButtonStyle);
+        const observer = new MutationObserver(enforceLogoutButtonStyle);
+        observer.observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+          characterData: true,
         });
-    }
-
-    document.addEventListener('DOMContentLoaded', enforceLogoutButtonStyle);
-    const observer = new MutationObserver(enforceLogoutButtonStyle);
-    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-})();
-</script>
-<script>
+      })();
+    </script>
+    <script>
 <!-- Smart Queue Search Bar on Tab 2 -->
 <div id="smartSearchContainer" style="margin: 24px 0 12px 0; background: #f8faf8; border: 1px solid #d1d5db; padding: 12px 18px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
     <div style="font-weight: 700; color: #0f3d1f; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;">
@@ -1162,55 +2066,61 @@
         <span id="queueMatchCount" style="font-size: 12px; color: #0f3d1f; font-weight: 700; min-width: 120px; text-align: right;"></span>
     </div>
 </div>
-function filterQueueTable() {
-    const query = (document.getElementById('queueSearchInput').value || '').trim().toLowerCase();
-    const rows = document.querySelectorAll('#holdsTableBody tr');
-    let visibleCount = 0;
-    let totalCount = 0;
+      function filterQueueTable() {
+        const query = (document.getElementById("queueSearchInput").value || "")
+          .trim()
+          .toLowerCase();
+        const rows = document.querySelectorAll("#holdsTableBody tr");
+        let visibleCount = 0;
+        let totalCount = 0;
 
-    rows.forEach(row => {
-        // Skip empty placeholder row
-        if (row.cells.length === 1) return;
-        totalCount++;
+        rows.forEach((row) => {
+          // Skip empty placeholder row
+          if (row.cells.length === 1) return;
+          totalCount++;
 
-        const text = row.textContent.toLowerCase();
-        if (!query || text.includes(query)) {
-            row.style.display = '';
+          const text = row.textContent.toLowerCase();
+          if (!query || text.includes(query)) {
+            row.style.display = "";
             visibleCount++;
-        } else {
-            row.style.display = 'none';
+          } else {
+            row.style.display = "none";
+          }
+        });
+
+        const countElem = document.getElementById("queueMatchCount");
+        if (countElem && totalCount > 0) {
+          countElem.textContent = query
+            ? `Showing ${visibleCount} of ${totalCount}`
+            : `Total Records: ${totalCount}`;
         }
-    });
+      }
 
-    const countElem = document.getElementById('queueMatchCount');
-    if (countElem && totalCount > 0) {
-        countElem.textContent = query ? `Showing ${visibleCount} of ${totalCount}` : `Total Records: ${totalCount}`;
-    }
-}
-
-// Enable click-to-populate for queue rows
-document.addEventListener('DOMContentLoaded', () => {
-    const tableBody = document.getElementById('holdsTableBody');
-    if (tableBody) {
-        tableBody.addEventListener('click', (e) => {
-            const tr = e.target.closest('tr');
+      // Enable click-to-populate for queue rows
+      document.addEventListener("DOMContentLoaded", () => {
+        const tableBody = document.getElementById("holdsTableBody");
+        if (tableBody) {
+          tableBody.addEventListener("click", (e) => {
+            const tr = e.target.closest("tr");
             if (!tr || tr.cells.length <= 1) return;
-            
+
             // Assume Student ID is in cell index 1 or find text matching student ID pattern
             const cells = Array.from(tr.cells);
-            const idCell = cells.find(c => /^\d{4}-\d{4,5}$/.test(c.textContent.trim()));
+            const idCell = cells.find((c) =>
+              /^\d{4}-\d{4,5}$/.test(c.textContent.trim()),
+            );
             if (idCell) {
-                const studentId = idCell.textContent.trim();
-                const targetInput = document.getElementById('staffTargetId');
-                if (targetInput) {
-                    targetInput.value = studentId;
-                    targetInput.focus();
-                }
+              const studentId = idCell.textContent.trim();
+              const targetInput = document.getElementById("staffTargetId");
+              if (targetInput) {
+                targetInput.value = studentId;
+                targetInput.focus();
+              }
             }
-        });
-        tableBody.style.cursor = 'pointer';
-    }
-});
-</script>
-</body>
+          });
+          tableBody.style.cursor = "pointer";
+        }
+      });
+    </script>
+  </body>
 </html>
