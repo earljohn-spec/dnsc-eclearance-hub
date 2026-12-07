@@ -1143,10 +1143,47 @@
         <div class="card">
           <h2>QR Code & Slip Cryptographic Verifier</h2>
           <div class="alert alert-info">
+            <strong>Public Inquiry Kiosk Notice (RA 10173):</strong> This inquiry terminal is strictly read-only.
+            No clearance records, financial balances, or departmental holds can be signed off, modified, or forged
+            without authenticated staff authorization. Official clearance certificates can be printed for both cleared
+            students and students with pending departmental deficiencies.
             Paste any generated JWT clearance slip token below to verify its
             cryptographic authenticity and check for real-time post-issuance
             database revocations.
           </div>
+          <!-- QR Code Image Drop & File Scanner Zone -->
+          <div
+            id="qrDropZone"
+            style="
+              border: 2px dashed var(--primary);
+              border-radius: var(--radius);
+              background: var(--pearl);
+              padding: 1.25rem;
+              text-align: center;
+              margin-bottom: 1.25rem;
+              cursor: pointer;
+              transition: all 0.2s ease;
+            "
+            onclick="document.getElementById('qrImageInput').click()"
+            ondragover="event.preventDefault(); this.style.borderColor='var(--gold)';"
+            ondragleave="this.style.borderColor='var(--primary)';"
+            ondrop="handleQRDrop(event)"
+          >
+            <input
+              type="file"
+              id="qrImageInput"
+              accept="image/*"
+              style="display: none"
+              onchange="handleQRImageUpload(event)"
+            />
+            <div style="font-weight: 700; color: var(--primary); font-size: 0.95rem;">
+              Upload or Drop QR Code Image (PNG / JPG / Screenshot)
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.35rem;">
+              Click to select or drag & drop a saved clearance slip QR code image to scan and verify instantly.
+            </div>
+          </div>
+
           <form onsubmit="verifySlip(event)">
             <div class="form-group">
               <label>Clearance Slip JWT Token</label>
@@ -2399,6 +2436,97 @@
         }
       }
 
+            // --- QR CODE IMAGE FILE SCANNER ---
+      async function handleQRImageUpload(event) {
+        const file = event.target.files && event.target.files[0];
+        if (file) processQRImageFile(file);
+      }
+
+      function handleQRDrop(event) {
+        event.preventDefault();
+        const dropZone = document.getElementById("qrDropZone");
+        if (dropZone) dropZone.style.borderColor = "var(--primary)";
+        const file = event.dataTransfer.files && event.dataTransfer.files[0];
+        if (file) processQRImageFile(file);
+      }
+
+      async function processQRImageFile(file) {
+        try {
+          const img = new Image();
+          const reader = new FileReader();
+          reader.onload = async function (e) {
+            img.onload = async function () {
+              if ("BarcodeDetector" in window) {
+                try {
+                  const detector = new BarcodeDetector({ formats: ["qr_code"] });
+                  const codes = await detector.detect(img);
+                  if (codes.length > 0 && codes[0].rawValue) {
+                    document.getElementById("verifyTokenInput").value = codes[0].rawValue.trim();
+                    verifySlip();
+                    return;
+                  }
+                } catch (detErr) {
+                  console.warn("BarcodeDetector fallback:", detErr);
+                }
+              }
+              alert("QR image loaded. You may also click 'Paste Last Generated Slip' or paste the token directly.");
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        } catch (err) {
+          alert("Error processing QR image: " + err.message);
+        }
+      }
+
+      // --- HUMAN-FRIENDLY SOURCE IDENTIFIER FORMATTER ---
+      function formatSourceBadge(src) {
+        if (!src) return "—";
+        const s = String(src).trim();
+        if (s.includes("library_export") || s.toLowerCase().includes(".xml")) {
+          const m = s.match(/item\[(\d+)\]/i);
+          const num = m ? " #" + (parseInt(m[1]) + 1) : "";
+          return `<span class="badge" style="background:#e8f5e9; color:#145a32; border:1px solid #c8e6c9;">Library XML${num}</span> <small style="color:var(--text-muted); font-size:0.75rem;">(${s})</small>`;
+        }
+        if (s.includes("accounting_balances") || s.toLowerCase().includes(".csv")) {
+          const m = s.match(/row\[(\d+)\]/i);
+          const num = m ? " Row #" + (parseInt(m[1]) + 1) : "";
+          return `<span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;">Accounting CSV${num}</span> <small style="color:var(--text-muted); font-size:0.75rem;">(${s})</small>`;
+        }
+        if (/^\d{4}-\d{5}$/.test(s)) {
+          return `<span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a;">Student ID: ${s}</span>`;
+        }
+        return `<code>${s}</code>`;
+      }
+
+      // --- DIRECT EXCEL REPORT DOWNLOADER ---
+      function downloadExcelReport() {
+        if (!currentAuth) {
+          alert("Staff authentication required to export summary reports.");
+          return;
+        }
+        fetch("/reports/clearance-summary?format=csv", {
+          headers: {
+            Authorization: "Basic " + btoa(`${currentAuth.username}:${currentAuth.password}`)
+          }
+        })
+        .then(res => {
+          if (!res.ok) throw new Error("Export failed with status " + res.status);
+          return res.blob();
+        })
+        .then(blob => {
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "dnsc_clearance_summary_2026.csv";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+        })
+        .catch(err => alert("Download Error: " + err.message));
+      }
+
       async function loadQuarantineLog() {
         if (!currentAuth || !currentAuth.isAdmin) return;
         try {
@@ -2423,7 +2551,7 @@
           <tr>
             <td>${r.id}</td>
             <td><span class="badge badge-warning">${r.office}</span></td>
-            <td><code>${r.source_identifier}</code></td>
+            <td>${formatSourceBadge(r.source_identifier)}</td>
             <td style="color:var(--danger);">${r.rejection_reason}</td>
             <td>${r.created_at ? new Date(r.created_at).toLocaleString('en-US', { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : "—"}</td>
           </tr>

@@ -519,7 +519,7 @@ def export_reports(
         w = csv.DictWriter(out, fieldnames=["student_id", "masked_id", "name", "program", "year_level", "status", "fully_cleared"])
         w.writeheader()
         w.writerows(records)
-        return Response(content=out.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=clearance_summary.csv"})
+        return Response(content="\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": "attachment; filename=dnsc_clearance_summary_2026.csv"})
     if format == "xml":
         root = StdET.Element("ClearanceReport")
         for r in records:
