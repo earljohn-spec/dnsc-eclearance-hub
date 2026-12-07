@@ -578,7 +578,7 @@
         color: #ffffff !important;
         border-color: #5a0f0a !important;
       }
-    
+
       /* User Account Dropdown Widget */
       .auth-dropdown-wrapper {
         position: relative;
@@ -727,8 +727,6 @@
         color: #ffffff !important;
       }
 
-
-    
       /* Prevent Action Button Text Wrapping */
       .btn,
       button.btn,
@@ -738,7 +736,6 @@
         flex-shrink: 0 !important;
         min-width: max-content !important;
       }
-
     </style>
   </head>
   <body>
@@ -753,38 +750,60 @@
           </p>
         </div>
         <div class="auth-dropdown-wrapper" id="authDropdownWrapper">
-          <button id="userMenuBtn" class="user-menu-btn" onclick="toggleUserDropdown(event)" aria-haspopup="true" aria-expanded="false">
+          <button
+            id="userMenuBtn"
+            class="user-menu-btn"
+            onclick="toggleUserDropdown(event)"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
             <span class="user-menu-avatar" id="userMenuAvatar">G</span>
-            <span class="user-menu-label" id="userMenuLabel">Guest (Public Access)</span>
+            <span class="user-menu-label" id="userMenuLabel"
+              >Guest (Public Access)</span
+            >
             <span class="user-menu-caret">▼</span>
           </button>
 
           <div id="userDropdownMenu" class="user-dropdown-menu" role="menu">
             <div class="dropdown-header">
-              <div class="dropdown-user-name" id="dropdownUserName">Guest User</div>
-              <div class="dropdown-user-role" id="dropdownUserRole">Public Student Inquiry Mode</div>
+              <div class="dropdown-user-name" id="dropdownUserName">
+                Guest User
+              </div>
+              <div class="dropdown-user-role" id="dropdownUserRole">
+                Public Student Inquiry Mode
+              </div>
             </div>
             <div class="dropdown-divider"></div>
             <div class="dropdown-details" id="dropdownDetails">
               <div class="dropdown-detail-row">
                 <span class="detail-label">Access Level:</span>
-                <span class="detail-value" id="dropdownAccessLevel">Public Student Access</span>
+                <span class="detail-value" id="dropdownAccessLevel"
+                  >Public Student Access</span
+                >
               </div>
-              <div class="dropdown-detail-row" id="dropdownOfficeRow" style="display: none;">
+              <div
+                class="dropdown-detail-row"
+                id="dropdownOfficeRow"
+                style="display: none"
+              >
                 <span class="detail-label">Assigned Office:</span>
                 <span class="detail-value" id="dropdownOfficeValue">—</span>
               </div>
             </div>
             <div class="dropdown-divider"></div>
             <div class="dropdown-actions">
-              <button id="dropdownActionBtn" class="btn btn-dropdown-action btn-dropdown-login" onclick="handleDropdownAction()">
+              <button
+                id="dropdownActionBtn"
+                class="btn btn-dropdown-action btn-dropdown-login"
+                onclick="handleDropdownAction()"
+              >
                 Staff Sign In
               </button>
             </div>
           </div>
           <!-- Hidden compatibility proxies -->
-          <span id="sessionIndicator" style="display:none;"></span>
-          <button id="authBtn" style="display:none;"></button>
+          <span id="sessionIndicator" style="display: none"></span>
+          <button id="authBtn" style="display: none"></button>
         </div>
       </div>
     </header>
@@ -810,10 +829,17 @@
       <div id="tab-lookup" class="tab-pane active no-print">
         <div class="card">
           <h2>Student Clearance Status & Certificate</h2>
-          <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: nowrap !important;" class="alert alert-info">
-            Enter a Student ID (e.g. <code>2026-29417</code>). Official
-            clearance certificates can be printed for both cleared students and
-            students with pending departmental deficiencies.
+          <div
+            style="
+              display: flex;
+              gap: 0.5rem;
+              align-items: center;
+              flex-wrap: nowrap !important;
+            "
+            class="alert alert-info"
+          >
+            Official clearance certificates can be printed for both cleared
+            students and students with pending departmental deficiencies.
           </div>
           <form
             id="studentSearchForm"
@@ -823,7 +849,7 @@
             <input
               type="text"
               id="searchStudentId"
-              placeholder="Enter Student ID (e.g., 2026-29417)"
+              placeholder="Enter Student ID"
               required
             />
             <button type="submit" class="btn btn-primary">Lookup Status</button>
@@ -991,20 +1017,51 @@
                   <option value="REGISTRAR">Office of the Registrar</option>
                 </select>
               </div>
-              <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
-                  <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; margin: 0;">
-                    <input type="checkbox" id="autoPollToggle" checked onchange="toggleAutoPoll(this.checked)" style="cursor: pointer;" />
-                    Auto-sync
-                  </label>
-                  <span id="queueLastUpdated" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Active</span>
-                  <button
-                    id="btnRefreshQueue"
-                    class="btn btn-primary btn-sm"
-                    onclick="loadOfficeQueue(true)"
-                  >
-                    Refresh Queue
-                  </button>
-                </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 0.85rem;
+                  flex-wrap: wrap;
+                "
+              >
+                <label
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0.35rem;
+                    font-size: 0.8rem;
+                    color: var(--text-muted);
+                    cursor: pointer;
+                    margin: 0;
+                  "
+                >
+                  <input
+                    type="checkbox"
+                    id="autoPollToggle"
+                    checked
+                    onchange="toggleAutoPoll(this.checked)"
+                    style="cursor: pointer"
+                  />
+                  Auto-sync
+                </label>
+                <span
+                  id="queueLastUpdated"
+                  style="
+                    font-size: 0.8rem;
+                    color: var(--text-muted);
+                    font-weight: 500;
+                  "
+                  >Active</span
+                >
+                <button
+                  id="btnRefreshQueue"
+                  class="btn btn-primary btn-sm"
+                  onclick="loadOfficeQueue(true)"
+                >
+                  Refresh Queue
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1021,16 +1078,39 @@
                 >0 pending</span
               >
             </div>
-                        <div id="officeMsg"></div>
-            <div style="margin: 1rem 0; display: flex; gap: 0.5rem; max-width: 600px; align-items: center;">
+            <div id="officeMsg"></div>
+            <div
+              style="
+                margin: 1rem 0;
+                display: flex;
+                gap: 0.5rem;
+                max-width: 600px;
+                align-items: center;
+              "
+            >
               <input
                 type="text"
                 id="queueSearchInput"
                 placeholder="Filter queue by Student ID, Name, Program, or Reason..."
                 oninput="filterQueueTable()"
-                style="flex: 1; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 4px; font-size: 0.9rem;"
+                style="
+                  flex: 1;
+                  padding: 0.5rem 0.75rem;
+                  border: 1px solid var(--border);
+                  border-radius: 4px;
+                  font-size: 0.9rem;
+                "
               />
-              <button type="button" class="btn btn-outline" onclick="document.getElementById('queueSearchInput').value=''; filterQueueTable();">Clear</button>
+              <button
+                type="button"
+                class="btn btn-outline"
+                onclick="
+                  document.getElementById('queueSearchInput').value = '';
+                  filterQueueTable();
+                "
+              >
+                Clear
+              </button>
             </div>
             <table>
               <thead>
@@ -1073,7 +1153,7 @@
               <textarea
                 id="verifyTokenInput"
                 rows="3"
-                placeholder="Paste eyJhbGciOi..."
+                placeholder="Paste the clearance slip token here..."
                 required
               ></textarea>
             </div>
@@ -1582,19 +1662,29 @@
         const dropAction = document.getElementById("dropdownActionBtn");
 
         if (currentAuth) {
-          if (menuAvatar) menuAvatar.innerText = currentAuth.username.charAt(0).toUpperCase();
-          if (menuLabel) menuLabel.innerHTML = `<strong>${currentAuth.username}</strong> [${currentAuth.office}]`;
+          if (menuAvatar)
+            menuAvatar.innerText = currentAuth.username.charAt(0).toUpperCase();
+          if (menuLabel)
+            menuLabel.innerHTML = `<strong>${currentAuth.username}</strong> [${currentAuth.office}]`;
           if (dropName) dropName.innerText = currentAuth.username;
-          if (dropRole) dropRole.innerText = currentAuth.isAdmin ? "Administrator Account" : "Staff Officer Account";
-          if (dropAccess) dropAccess.innerText = currentAuth.isAdmin ? "Full System Administrator" : "Office Staff Sign-Off";
+          if (dropRole)
+            dropRole.innerText = currentAuth.isAdmin
+              ? "Administrator Account"
+              : "Staff Officer Account";
+          if (dropAccess)
+            dropAccess.innerText = currentAuth.isAdmin
+              ? "Full System Administrator"
+              : "Office Staff Sign-Off";
           if (dropOfficeRow) dropOfficeRow.style.display = "flex";
           if (dropOfficeVal) dropOfficeVal.innerText = currentAuth.office;
           if (dropAction) {
             dropAction.innerText = "Sign Out / End Session";
-            dropAction.className = "btn btn-dropdown-action btn-dropdown-logout";
+            dropAction.className =
+              "btn btn-dropdown-action btn-dropdown-logout";
           }
 
-          if (indicator) indicator.innerHTML = `<span><strong>${currentAuth.username}</strong> (${currentAuth.office}${currentAuth.isAdmin ? " | Admin" : ""})</span>`;
+          if (indicator)
+            indicator.innerHTML = `<span><strong>${currentAuth.username}</strong> (${currentAuth.office}${currentAuth.isAdmin ? " | Admin" : ""})</span>`;
           if (authBtn) {
             authBtn.innerText = "Logout";
             authBtn.className = "btn btn-danger btn-sm";
@@ -1634,7 +1724,8 @@
             dropAction.className = "btn btn-dropdown-action btn-dropdown-login";
           }
 
-          if (indicator) indicator.innerHTML = "<span>Guest (Public Access)</span>";
+          if (indicator)
+            indicator.innerHTML = "<span>Guest (Public Access)</span>";
           if (authBtn) {
             authBtn.innerText = "Staff Login";
             authBtn.className = "btn btn-gold btn-sm";
@@ -1731,7 +1822,6 @@
         }
       }
 
-      
       function toggleUserDropdown(e) {
         if (e) e.stopPropagation();
         const menu = document.getElementById("userDropdownMenu");
@@ -1802,7 +1892,13 @@
           loadOfficeQueue();
           if (autoPollEnabled) {
             queuePollInterval = setInterval(() => {
-              if (autoPollEnabled && document.getElementById("tab-offices").classList.contains("active") && currentAuth) {
+              if (
+                autoPollEnabled &&
+                document
+                  .getElementById("tab-offices")
+                  .classList.contains("active") &&
+                currentAuth
+              ) {
                 loadOfficeQueue();
               }
             }, 15000);
@@ -1834,7 +1930,7 @@
             return;
           }
           const resData = await res.json();
-      const data = Array.isArray(resData) ? resData : (resData.items || []);
+          const data = Array.isArray(resData) ? resData : resData.items || [];
 
           document.getElementById("studentDetailsCard").style.display = "block";
           document.getElementById("stuName").innerText = data.full_name;
@@ -2029,9 +2125,21 @@
           if (lastUpdated) lastUpdated.innerText = "Paused";
         } else {
           if (lastUpdated) lastUpdated.innerText = "Active";
-          if (!queuePollInterval && document.getElementById("tab-offices").classList.contains("active") && currentAuth) {
+          if (
+            !queuePollInterval &&
+            document
+              .getElementById("tab-offices")
+              .classList.contains("active") &&
+            currentAuth
+          ) {
             queuePollInterval = setInterval(() => {
-              if (autoPollEnabled && document.getElementById("tab-offices").classList.contains("active") && currentAuth) {
+              if (
+                autoPollEnabled &&
+                document
+                  .getElementById("tab-offices")
+                  .classList.contains("active") &&
+                currentAuth
+              ) {
                 loadOfficeQueue();
               }
             }, 15000);
@@ -2094,11 +2202,18 @@
 
           if (lastUpdated) {
             const now = new Date();
-            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            lastUpdated.innerText = autoPollEnabled ? `Updated: ${timeStr}` : "Paused";
+            const timeStr = now.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            });
+            lastUpdated.innerText = autoPollEnabled
+              ? `Updated: ${timeStr}`
+              : "Paused";
           }
         } catch (err) {
-          if (msg) msg.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+          if (msg)
+            msg.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
           tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger);">Error loading office queue.</td></tr>`;
         } finally {
           if (refreshBtn) {
@@ -2174,7 +2289,7 @@
           card.style.display = "block";
           if (res.status === 200) {
             const resData = await res.json();
-      const data = Array.isArray(resData) ? resData : (resData.items || []);
+            const data = Array.isArray(resData) ? resData : resData.items || [];
             lastVerifiedStudentId = data.student_id;
             alertDiv.innerHTML = `<div class="alert alert-success"><strong>VALID & AUTHENTIC CERTIFICATE</strong>: ${data.message}</div>`;
             detailsDiv.innerHTML = `
@@ -2258,7 +2373,7 @@
           }
 
           const resData = await res.json();
-      const data = Array.isArray(resData) ? resData : (resData.items || []);
+          const data = Array.isArray(resData) ? resData : resData.items || [];
           document.getElementById("statRegistrar").innerText =
             data.registrar?.imported_count ||
             data.registrar?.synced ||
@@ -2294,7 +2409,7 @@
           });
           if (!res.ok) return;
           const resData = await res.json();
-      const data = Array.isArray(resData) ? resData : (resData.items || []);
+          const data = Array.isArray(resData) ? resData : resData.items || [];
           const tbody = document.getElementById("quarantineTbody");
           tbody.innerHTML = "";
           if (!data || data.length === 0) {
