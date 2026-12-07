@@ -2425,7 +2425,7 @@
             <td><span class="badge badge-warning">${r.office}</span></td>
             <td><code>${r.source_identifier}</code></td>
             <td style="color:var(--danger);">${r.rejection_reason}</td>
-            <td>${r.created_at ? new Date(r.created_at).toLocaleTimeString() : "—"}</td>
+            <td>${r.created_at ? new Date(r.created_at).toLocaleString('en-US', { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : "—"}</td>
           </tr>
         `;
           });
