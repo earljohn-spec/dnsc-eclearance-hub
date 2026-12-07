@@ -728,6 +728,17 @@
       }
 
 
+    
+      /* Prevent Action Button Text Wrapping */
+      .btn,
+      button.btn,
+      .btn-primary,
+      #lookupBtn {
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+        min-width: max-content !important;
+      }
+
     </style>
   </head>
   <body>
@@ -799,7 +810,7 @@
       <div id="tab-lookup" class="tab-pane active no-print">
         <div class="card">
           <h2>Student Clearance Status & Certificate</h2>
-          <div class="alert alert-info">
+          <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: nowrap !important;" class="alert alert-info">
             Enter a Student ID (e.g. <code>2026-29417</code>). Official
             clearance certificates can be printed for both cleared students and
             students with pending departmental deficiencies.
