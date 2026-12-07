@@ -1151,5 +1151,56 @@
     observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 })();
 </script>
+<script>
+function filterQueueTable() {
+    const query = (document.getElementById('queueSearchInput').value || '').trim().toLowerCase();
+    const rows = document.querySelectorAll('#holdsTableBody tr');
+    let visibleCount = 0;
+    let totalCount = 0;
+
+    rows.forEach(row => {
+        // Skip empty placeholder row
+        if (row.cells.length === 1) return;
+        totalCount++;
+
+        const text = row.textContent.toLowerCase();
+        if (!query || text.includes(query)) {
+            row.style.display = '';
+            visibleCount++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+
+    const countElem = document.getElementById('queueMatchCount');
+    if (countElem && totalCount > 0) {
+        countElem.textContent = query ? `Showing ${visibleCount} of ${totalCount}` : `Total Records: ${totalCount}`;
+    }
+}
+
+// Enable click-to-populate for queue rows
+document.addEventListener('DOMContentLoaded', () => {
+    const tableBody = document.getElementById('holdsTableBody');
+    if (tableBody) {
+        tableBody.addEventListener('click', (e) => {
+            const tr = e.target.closest('tr');
+            if (!tr || tr.cells.length <= 1) return;
+            
+            // Assume Student ID is in cell index 1 or find text matching student ID pattern
+            const cells = Array.from(tr.cells);
+            const idCell = cells.find(c => /^\d{4}-\d{4,5}$/.test(c.textContent.trim()));
+            if (idCell) {
+                const studentId = idCell.textContent.trim();
+                const targetInput = document.getElementById('staffTargetId');
+                if (targetInput) {
+                    targetInput.value = studentId;
+                    targetInput.focus();
+                }
+            }
+        });
+        tableBody.style.cursor = 'pointer';
+    }
+});
+</script>
 </body>
 </html>
