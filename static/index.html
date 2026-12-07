@@ -1908,7 +1908,7 @@
           currentAuth &&
           currentAuth.isAdmin
         ) {
-          loadQuarantineLog();
+          // Quarantine audit log remains hidden until Trigger Ingestion Pipeline is run
         }
       }
 
@@ -2371,18 +2371,21 @@
             throw new Error(err.detail || "Admin authentication failed");
           }
 
-          const resData = await res.json();
-          const data = Array.isArray(resData) ? resData : resData.items || [];
+          const data = await res.json();
           document.getElementById("statRegistrar").innerText =
-            data.registrar?.imported_count ||
-            data.registrar?.synced ||
-            data.total_students ||
+            data.registrar?.synced ??
+            data.registrar?.imported_count ??
+            data.total_students ??
             0;
           document.getElementById("statLibrary").innerText =
-            data.library?.records_processed || data.library?.ingested || 0;
+            data.library?.records_processed ??
+            data.library?.ingested ??
+            data.total_library ??
+            0;
           document.getElementById("statAccounting").innerText =
-            data.accounting?.records_processed ||
-            data.accounting?.ingested ||
+            data.accounting?.records_processed ??
+            data.accounting?.ingested ??
+            data.total_accounting ??
             0;
           document.getElementById("statHolds").innerText =
             data.total_holds !== undefined ? data.total_holds : 0;
@@ -2407,8 +2410,7 @@
             },
           });
           if (!res.ok) return;
-          const resData = await res.json();
-          const data = Array.isArray(resData) ? resData : resData.items || [];
+          const data = await res.json();
           const tbody = document.getElementById("quarantineTbody");
           tbody.innerHTML = "";
           if (!data || data.length === 0) {

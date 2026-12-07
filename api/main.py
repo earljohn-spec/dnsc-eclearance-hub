@@ -435,20 +435,33 @@ async def trigger_import_pipeline(
 ):
     if not staff.is_admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required")
-
     raw_students = await fetch_all_registrar_students()
     reg_stats = await run_in_threadpool(process_registrar_records, db, raw_students)
     drop_stats = await run_in_threadpool(scan_drop_folder, db)
-
     total_holds = db.scalar(
         select(func.count()).select_from(ClearanceRecord).where(ClearanceRecord.status != ClearanceStatus.CLEARED)
     ) or 0
     total_students = db.scalar(select(func.count()).select_from(Student)) or 0
+    total_lib = db.scalar(
+        select(func.count()).select_from(ClearanceRecord).where(ClearanceRecord.office == OfficeType.LIBRARY)
+    ) or 0
+    total_acc = db.scalar(
+        select(func.count()).select_from(ClearanceRecord).where(ClearanceRecord.office == OfficeType.ACCOUNTING)
+    ) or 0
 
-    lib_count = drop_stats.get("library", {}).get("ingested", drop_stats.get("library", {}).get("records_processed", 0))
-    acc_count = drop_stats.get("accounting", {}).get("ingested", drop_stats.get("accounting", {}).get("records_processed", 0))
+    lib_processed = sum(
+        v.get("records_processed", v.get("ingested", 0))
+        for k, v in drop_stats.items()
+        if "lib" in k.lower()
+    )
+    acc_processed = sum(
+        v.get("records_processed", v.get("ingested", 0))
+        for k, v in drop_stats.items()
+        if "acc" in k.lower()
+    )
+    lib_count = lib_processed if lib_processed > 0 else (drop_stats.get("library", {}).get("ingested", drop_stats.get("library", {}).get("records_processed", 0)) or total_lib)
+    acc_count = acc_processed if acc_processed > 0 else (drop_stats.get("accounting", {}).get("ingested", drop_stats.get("accounting", {}).get("records_processed", 0)) or total_acc)
     reg_count = reg_stats.get("synced", reg_stats.get("imported", len(raw_students)))
-
     hold_summary = {}
     for off in OfficeType:
         cnt = db.scalar(
@@ -458,7 +471,6 @@ async def trigger_import_pipeline(
             )
         )
         hold_summary[off.value] = cnt or 0
-
     return {
         "status": "success",
         "registrar": {
@@ -475,10 +487,11 @@ async def trigger_import_pipeline(
             "ingested": acc_count,
         },
         "total_students": total_students,
+        "total_library": total_lib,
+        "total_accounting": total_acc,
         "total_holds": total_holds,
         "hold_summary_by_office": hold_summary,
     }
-
 @app.get("/reports/clearance-summary")
 @app.get("/reports/registrar")
 def export_reports(
