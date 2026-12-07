@@ -578,6 +578,156 @@
         color: #ffffff !important;
         border-color: #5a0f0a !important;
       }
+    
+      /* User Account Dropdown Widget */
+      .auth-dropdown-wrapper {
+        position: relative;
+        display: inline-block;
+      }
+      .user-menu-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff !important;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        padding: 0.4rem 0.85rem;
+        border-radius: 9999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+      }
+      .user-menu-btn:hover {
+        background: rgba(255, 255, 255, 0.22);
+        border-color: var(--gold);
+      }
+      .user-menu-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--gold);
+        color: var(--primary-dark) !important;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+      .user-menu-caret {
+        font-size: 0.65rem;
+        color: var(--gold);
+        transition: transform 0.2s ease;
+      }
+      .user-dropdown-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        width: 290px;
+        background: #ffffff !important;
+        color: #1f2937 !important;
+        border: 1px solid #d1d5db !important;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        padding: 1rem;
+        z-index: 1000;
+        display: none;
+        animation: dropdownFadeIn 0.15s ease-out;
+      }
+      .user-dropdown-menu.show {
+        display: block;
+      }
+      @keyframes dropdownFadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .dropdown-header {
+        margin-bottom: 0.5rem;
+      }
+      .dropdown-user-name {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #145a32 !important;
+        word-break: break-all;
+      }
+      .dropdown-user-role {
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: #4b5563 !important;
+        margin-top: 2px;
+      }
+      .dropdown-divider {
+        height: 1px;
+        background: #e5e7eb;
+        margin: 0.6rem 0;
+      }
+      .dropdown-details {
+        font-size: 0.82rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        color: #1f2937 !important;
+      }
+      .dropdown-detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .dropdown-detail-row .detail-label {
+        color: #4b5563 !important;
+        font-weight: 600;
+        font-size: 0.8rem;
+      }
+      .dropdown-detail-row .detail-value {
+        color: #111827 !important;
+        font-weight: 700;
+        font-size: 0.82rem;
+        text-align: right;
+      }
+      .dropdown-actions {
+        margin-top: 0.85rem;
+      }
+      .btn-dropdown-action {
+        width: 100%;
+        display: block;
+        text-align: center;
+        padding: 0.55rem 0.75rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+      }
+      .btn-dropdown-login {
+        background-color: #145a32 !important;
+        color: #ffffff !important;
+        border: 1px solid #0d381e !important;
+      }
+      .btn-dropdown-login:hover {
+        background-color: #0d381e !important;
+        color: #ffffff !important;
+      }
+      .btn-dropdown-logout {
+        background-color: #a92219 !important;
+        color: #ffffff !important;
+        border: 1px solid #78140d !important;
+      }
+      .btn-dropdown-logout:hover {
+        background-color: #78140d !important;
+        color: #ffffff !important;
+      }
+
+
     </style>
   </head>
   <body>
@@ -591,17 +741,39 @@
             Portal
           </p>
         </div>
-        <div class="auth-widget">
-          <div id="sessionIndicator" class="user-pill">
-            <span>Guest (Public Access)</span>
-          </div>
-          <button
-            id="authBtn"
-            class="btn btn-gold btn-sm"
-            onclick="openLoginModal()"
-          >
-            Staff Login
+        <div class="auth-dropdown-wrapper" id="authDropdownWrapper">
+          <button id="userMenuBtn" class="user-menu-btn" onclick="toggleUserDropdown(event)" aria-haspopup="true" aria-expanded="false">
+            <span class="user-menu-avatar" id="userMenuAvatar">G</span>
+            <span class="user-menu-label" id="userMenuLabel">Guest (Public Access)</span>
+            <span class="user-menu-caret">▼</span>
           </button>
+
+          <div id="userDropdownMenu" class="user-dropdown-menu" role="menu">
+            <div class="dropdown-header">
+              <div class="dropdown-user-name" id="dropdownUserName">Guest User</div>
+              <div class="dropdown-user-role" id="dropdownUserRole">Public Student Inquiry Mode</div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-details" id="dropdownDetails">
+              <div class="dropdown-detail-row">
+                <span class="detail-label">Access Level:</span>
+                <span class="detail-value" id="dropdownAccessLevel">Public Student Access</span>
+              </div>
+              <div class="dropdown-detail-row" id="dropdownOfficeRow" style="display: none;">
+                <span class="detail-label">Assigned Office:</span>
+                <span class="detail-value" id="dropdownOfficeValue">—</span>
+              </div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-actions">
+              <button id="dropdownActionBtn" class="btn btn-dropdown-action btn-dropdown-login" onclick="handleDropdownAction()">
+                Staff Sign In
+              </button>
+            </div>
+          </div>
+          <!-- Hidden compatibility proxies -->
+          <span id="sessionIndicator" style="display:none;"></span>
+          <button id="authBtn" style="display:none;"></button>
         </div>
       </div>
     </header>
@@ -1389,42 +1561,79 @@
         const adminContent = document.getElementById("adminPortalContent");
         const adminClearBtn = document.getElementById("adminClearBtn");
 
+        const menuAvatar = document.getElementById("userMenuAvatar");
+        const menuLabel = document.getElementById("userMenuLabel");
+        const dropName = document.getElementById("dropdownUserName");
+        const dropRole = document.getElementById("dropdownUserRole");
+        const dropAccess = document.getElementById("dropdownAccessLevel");
+        const dropOfficeRow = document.getElementById("dropdownOfficeRow");
+        const dropOfficeVal = document.getElementById("dropdownOfficeValue");
+        const dropAction = document.getElementById("dropdownActionBtn");
+
         if (currentAuth) {
-          indicator.innerHTML = `<span><strong>${currentAuth.username}</strong> (${currentAuth.office}${currentAuth.isAdmin ? " | Admin" : ""})</span>`;
-          authBtn.innerText = "Logout";
-          authBtn.className = "btn btn-danger btn-sm";
-          authBtn.onclick = handleLogout;
-
-          officeLock.style.display = "none";
-          officeContent.style.display = "block";
-
-          const offSel = document.getElementById("officeSelect");
-          if (!currentAuth.isAdmin) {
-            offSel.value = currentAuth.office;
-            offSel.disabled = true;
-          } else {
-            offSel.disabled = false;
+          if (menuAvatar) menuAvatar.innerText = currentAuth.username.charAt(0).toUpperCase();
+          if (menuLabel) menuLabel.innerHTML = `<strong>${currentAuth.username}</strong> [${currentAuth.office}]`;
+          if (dropName) dropName.innerText = currentAuth.username;
+          if (dropRole) dropRole.innerText = currentAuth.isAdmin ? "Administrator Account" : "Staff Officer Account";
+          if (dropAccess) dropAccess.innerText = currentAuth.isAdmin ? "Full System Administrator" : "Office Staff Sign-Off";
+          if (dropOfficeRow) dropOfficeRow.style.display = "flex";
+          if (dropOfficeVal) dropOfficeVal.innerText = currentAuth.office;
+          if (dropAction) {
+            dropAction.innerText = "Sign Out / End Session";
+            dropAction.className = "btn btn-dropdown-action btn-dropdown-logout";
           }
 
+          if (indicator) indicator.innerHTML = `<span><strong>${currentAuth.username}</strong> (${currentAuth.office}${currentAuth.isAdmin ? " | Admin" : ""})</span>`;
+          if (authBtn) {
+            authBtn.innerText = "Logout";
+            authBtn.className = "btn btn-danger btn-sm";
+            authBtn.onclick = handleLogout;
+          }
+
+          if (officeLock) officeLock.style.display = "none";
+          if (officeContent) officeContent.style.display = "block";
+          const offSel = document.getElementById("officeSelect");
+          if (offSel) {
+            if (!currentAuth.isAdmin) {
+              offSel.value = currentAuth.office;
+              offSel.disabled = true;
+            } else {
+              offSel.disabled = false;
+            }
+          }
           if (currentAuth.isAdmin) {
-            adminLock.style.display = "none";
-            adminContent.style.display = "block";
+            if (adminLock) adminLock.style.display = "none";
+            if (adminContent) adminContent.style.display = "block";
             if (adminClearBtn) adminClearBtn.style.display = "inline-flex";
           } else {
-            adminLock.style.display = "block";
-            adminContent.style.display = "none";
+            if (adminLock) adminLock.style.display = "block";
+            if (adminContent) adminContent.style.display = "none";
             if (adminClearBtn) adminClearBtn.style.display = "none";
           }
         } else {
-          indicator.innerHTML = `<span>Guest (Public Access)</span>`;
-          authBtn.innerText = "Staff Login";
-          authBtn.className = "btn btn-gold btn-sm";
-          authBtn.onclick = () => openLoginModal();
+          if (menuAvatar) menuAvatar.innerText = "G";
+          if (menuLabel) menuLabel.innerText = "Guest (Public Access)";
+          if (dropName) dropName.innerText = "Guest User";
+          if (dropRole) dropRole.innerText = "Public Student Inquiry Mode";
+          if (dropAccess) dropAccess.innerText = "Public Student Access";
+          if (dropOfficeRow) dropOfficeRow.style.display = "none";
+          if (dropOfficeVal) dropOfficeVal.innerText = "—";
+          if (dropAction) {
+            dropAction.innerText = "Staff Sign In";
+            dropAction.className = "btn btn-dropdown-action btn-dropdown-login";
+          }
 
-          officeLock.style.display = "block";
-          officeContent.style.display = "none";
-          adminLock.style.display = "block";
-          adminContent.style.display = "none";
+          if (indicator) indicator.innerHTML = "<span>Guest (Public Access)</span>";
+          if (authBtn) {
+            authBtn.innerText = "Staff Login";
+            authBtn.className = "btn btn-gold btn-sm";
+            authBtn.onclick = openLoginModal;
+          }
+
+          if (officeLock) officeLock.style.display = "block";
+          if (officeContent) officeContent.style.display = "none";
+          if (adminLock) adminLock.style.display = "block";
+          if (adminContent) adminContent.style.display = "none";
           if (adminClearBtn) adminClearBtn.style.display = "none";
         }
       }
@@ -1508,6 +1717,51 @@
           }
         } catch (err) {
           errDiv.innerText = "Authentication error: " + err.message;
+        }
+      }
+
+      
+      function toggleUserDropdown(e) {
+        if (e) e.stopPropagation();
+        const menu = document.getElementById("userDropdownMenu");
+        const btn = document.getElementById("userMenuBtn");
+        if (!menu || !btn) return;
+        const isShown = menu.classList.contains("show");
+        if (isShown) {
+          menu.classList.remove("show");
+          btn.setAttribute("aria-expanded", "false");
+        } else {
+          menu.classList.add("show");
+          btn.setAttribute("aria-expanded", "true");
+        }
+      }
+
+      function closeUserDropdown() {
+        const menu = document.getElementById("userDropdownMenu");
+        const btn = document.getElementById("userMenuBtn");
+        if (menu) menu.classList.remove("show");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      }
+
+      document.addEventListener("click", function (e) {
+        const wrapper = document.getElementById("authDropdownWrapper");
+        if (wrapper && !wrapper.contains(e.target)) {
+          closeUserDropdown();
+        }
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          closeUserDropdown();
+        }
+      });
+
+      function handleDropdownAction() {
+        closeUserDropdown();
+        if (currentAuth) {
+          handleLogout();
+        } else {
+          openLoginModal();
         }
       }
 
