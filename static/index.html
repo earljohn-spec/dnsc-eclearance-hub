@@ -844,15 +844,34 @@
           <form
             id="studentSearchForm"
             onsubmit="searchStudent(event)"
-            style="display: flex; gap: 0.5rem; max-width: 600px"
+            style="display: flex; flex-direction: column; gap: 0.75rem; max-width: 650px;"
           >
-            <input
-              type="text"
-              id="searchStudentId"
-              placeholder="Enter Student ID"
-              required
-            />
-            <button type="submit" class="btn btn-primary">Lookup Status</button>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <input
+                type="text"
+                id="searchStudentId"
+                placeholder="Student ID (e.g. 2026-29417)"
+                required
+                style="flex: 1; min-width: 200px;"
+              />
+              <input
+                type="text"
+                id="searchAuthFactor"
+                placeholder="DNSC Email or Last Name (2FA Verification)"
+                required
+                style="flex: 1; min-width: 220px;"
+              />
+              <button
+                type="submit"
+                class="btn btn-primary"
+                style="white-space: nowrap !important; min-width: max-content !important;"
+              >
+                Verify & Lookup Status
+              </button>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">
+              Identity Challenge: Enter your registered Student ID along with your institutional email (or registered surname) to validate ownership under RA 10173.
+            </div>
           </form>
         </div>
 
@@ -1143,7 +1162,7 @@
         <div class="card">
           <h2>QR Code & Slip Cryptographic Verifier</h2>
           <div class="alert alert-info">
-            <strong>Public Inquiry Kiosk Notice (RA 10173):</strong> This inquiry terminal is strictly read-only.
+            <strong>Verified Student Portal Notice (RA 10173):</strong> Inquiries require dual-factor identity validation (Student ID + Registered Email / Surname). This inquiry terminal is strictly read-only.
             No clearance records, financial balances, or departmental holds can be signed off, modified, or forged
             without authenticated staff authorization. Official clearance certificates can be printed for both cleared
             students and students with pending departmental deficiencies.
@@ -1966,11 +1985,15 @@
         const studentId = document
           .getElementById("searchStudentId")
           .value.trim();
-        if (!studentId) return;
+        const authFactor = document
+          .getElementById("searchAuthFactor")
+          ? document.getElementById("searchAuthFactor").value.trim()
+          : "";
+        if (!studentId || !authFactor) return;
 
         try {
           const res = await fetch(
-            `/clearance/status/${encodeURIComponent(studentId)}`,
+            `/clearance/status/${encodeURIComponent(studentId)}?auth_factor=${encodeURIComponent(authFactor)}`,
           );
           if (!res.ok) {
             const err = await res.json();
