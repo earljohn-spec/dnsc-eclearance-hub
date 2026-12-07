@@ -1929,8 +1929,7 @@
             alert(err.detail || "Student record not found.");
             return;
           }
-          const resData = await res.json();
-          const data = Array.isArray(resData) ? resData : resData.items || [];
+          const data = await res.json();
 
           document.getElementById("studentDetailsCard").style.display = "block";
           document.getElementById("stuName").innerText = data.full_name;
