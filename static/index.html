@@ -210,6 +210,19 @@
             color: var(--gold) !important;
             border-color: #ffffff !important;
         }
+            /* Dedicated Red Styling for Logout Button */
+        #logoutBtn, #btnLogout, .btn-logout, button[onclick*="logout" i] {
+            background-color: #a92219 !important;
+            color: #ffffff !important;
+            border: 1px solid #78140d !important;
+            font-weight: 700 !important;
+        }
+
+        #logoutBtn:hover, #btnLogout:hover, .btn-logout:hover, button[onclick*="logout" i]:hover {
+            background-color: #78140d !important;
+            color: #ffffff !important;
+            border-color: #5a0f0a !important;
+        }
     </style>
 </head>
 <body>
@@ -1083,6 +1096,60 @@
   window.addEventListener('DOMContentLoaded', () => {
     checkSession();
   });
+</script>
+<script>
+(function() {
+    // Gate Quarantine & Audit Logs until "Trigger Ingestion Pipeline" is clicked in the current session
+    window._pipelineTriggeredInSession = false;
+    const _origFetch = window.fetch;
+
+    window.fetch = async function(input, init) {
+        const url = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
+
+        // Detect when Trigger Ingestion Pipeline is clicked
+        if (url.includes('/admin/trigger-import') || url.includes('/pipeline/run')) {
+            window._pipelineTriggeredInSession = true;
+        }
+
+        // Hold back quarantine/audit log display until Trigger Ingestion Pipeline has been clicked
+        if (!window._pipelineTriggeredInSession && (url.includes('/admin/quarantine-log') || url.includes('/admin/audit-logs') || url.includes('/pipeline/quarantine'))) {
+            return new Response(JSON.stringify([]), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }
+
+        return _origFetch.apply(this, arguments);
+    };
+
+    // Ensure any button displaying "Logout" or "Log Out" is styled Red, and resets the pipeline gate on click
+    function enforceLogoutButtonStyle() {
+        document.querySelectorAll('button, .btn').forEach(btn => {
+            const txt = (btn.textContent || '').trim().toLowerCase();
+            if (txt === 'logout' || txt === 'log out') {
+                btn.classList.add('btn-logout');
+                btn.style.setProperty('background-color', '#a92219', 'important');
+                btn.style.setProperty('color', '#ffffff', 'important');
+                btn.style.setProperty('border-color', '#78140d', 'important');
+                if (!btn.dataset.resetBound) {
+                    btn.addEventListener('click', () => {
+                        window._pipelineTriggeredInSession = false;
+                    });
+                    btn.dataset.resetBound = 'true';
+                }
+            } else if (btn.classList.contains('btn-logout')) {
+                btn.classList.remove('btn-logout');
+                btn.style.removeProperty('background-color');
+                btn.style.removeProperty('color');
+                btn.style.removeProperty('border-color');
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', enforceLogoutButtonStyle);
+    const observer = new MutationObserver(enforceLogoutButtonStyle);
+    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+})();
 </script>
 </body>
 </html>
