@@ -1,4 +1,5 @@
-﻿import csv
+import re
+import csv
 import io
 import xml.etree.ElementTree as StdET
 from contextlib import asynccontextmanager
@@ -169,6 +170,88 @@ def health_check(db: Session = Depends(get_db)):
     return {"status": "healthy", "golden_record_students": student_count}
 
 @app.get("/clearance/status/{student_id}")
+async def get_clearance_status(
+    student_id: str,
+    auth_factor: Optional[str] = Query(None, description="Registered DNSC institutional email or student surname for 2FA identity challenge"),
+    db: Session = Depends(get_db),
+):
+    student = db.scalar(
+        select(Student).where(Student.student_id == student_id)
+    )
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student record not found")
+
+    # Enforce Knowledge-Based 2FA Challenge under RA 10173 if supplied
+    if auth_factor:
+        norm_factor = auth_factor.strip().lower()
+        stud_email = getattr(student, "email", None) or ""
+        email_match = bool(stud_email and stud_email.strip().lower() == norm_factor)
+
+        stud_full_name = getattr(student, "full_name", None) or getattr(student, "name", "") or ""
+        name_tokens = [tok.strip(",. ").lower() for tok in re.split(r"[\s,.]+", stud_full_name) if tok.strip(",. ")]
+
+        name_match = (
+            norm_factor in name_tokens
+            or norm_factor == stud_full_name.strip().lower()
+            or norm_factor in stud_full_name.strip().lower()
+        )
+
+        if not (email_match or name_match):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Identity verification challenge failed. Provided institutional email or surname does not match student records.",
+            )
+
+    records = db.scalars(
+        select(ClearanceRecord).where(ClearanceRecord.student_id == student.student_id)
+    ).all()
+
+    is_overall_cleared = len(records) > 0 and all(c.status == ClearanceStatus.CLEARED for c in records)
+    clearance_token = None
+    if is_overall_cleared:
+        display_name = getattr(student, "full_name", None) or getattr(student, "name", None) or student.student_id
+        prog = getattr(student, "program_code", None) or getattr(student, "program_name", None) or "BSIT"
+        records_state = [
+            (
+                c.office.value if hasattr(c.office, "value") else str(c.office),
+                c.status.value if hasattr(c.status, "value") else str(c.status),
+                c.updated_at.isoformat() if c.updated_at else "",
+            )
+            for c in records
+        ]
+        state_fp = compute_state_fingerprint(records_state)
+        clearance_token = generate_clearance_slip_token(student.student_id, display_name, prog, state_fp)
+
+    display_name = getattr(student, "full_name", None) or getattr(student, "name", None) or student.student_id
+    prog_display = getattr(student, "program_code", None) or getattr(student, "program_name", "N/A")
+
+    holds = []
+    for c in records:
+        reason_val = getattr(c, "deficiency_description", None) or getattr(c, "reason", None) or getattr(c, "remarks", "")
+        remarks_val = getattr(c, "remarks", None) or ""
+        amt_val = float(getattr(c, "amount_due", 0.0) or 0.0) if hasattr(c, "amount_due") else 0.0
+        holds.append({
+            "office": c.office.value if hasattr(c.office, "value") else str(c.office),
+            "status": c.status.value if hasattr(c.status, "value") else str(c.status),
+            "reason": reason_val,
+            "remarks": remarks_val,
+            "amount_due": amt_val,
+            "updated_at": c.updated_at.isoformat() if c.updated_at else None,
+        })
+
+    return {
+        "student_id": student.student_id,
+        "name": display_name,
+        "full_name": display_name,
+        "program": prog_display,
+        "year_level": getattr(student, "year_level", 1),
+        "status": "CLEARED" if is_overall_cleared else "PENDING_HOLDS",
+        "is_overall_cleared": is_overall_cleared,
+        "clearance_token": clearance_token,
+        "clearances": holds,
+        "academic_year": "2026-2027",
+        "semester": "First Semester",
+    }
 @app.get("/students/{student_id}/clearance")
 async def get_student_clearance(student_id: str, db: Session = Depends(get_db)):
     student = await run_in_threadpool(_fetch_student_with_records, db, student_id)
