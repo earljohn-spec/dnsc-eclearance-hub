@@ -1568,7 +1568,8 @@
             alert(err.detail || "Student record not found.");
             return;
           }
-          const data = await res.json();
+          const resData = await res.json();
+      const data = Array.isArray(resData) ? resData : (resData.items || []);
 
           document.getElementById("studentDetailsCard").style.display = "block";
           document.getElementById("stuName").innerText = data.full_name;
@@ -1907,7 +1908,8 @@
 
           card.style.display = "block";
           if (res.status === 200) {
-            const data = await res.json();
+            const resData = await res.json();
+      const data = Array.isArray(resData) ? resData : (resData.items || []);
             lastVerifiedStudentId = data.student_id;
             alertDiv.innerHTML = `<div class="alert alert-success"><strong>VALID & AUTHENTIC CERTIFICATE</strong>: ${data.message}</div>`;
             detailsDiv.innerHTML = `
@@ -1990,7 +1992,8 @@
             throw new Error(err.detail || "Admin authentication failed");
           }
 
-          const data = await res.json();
+          const resData = await res.json();
+      const data = Array.isArray(resData) ? resData : (resData.items || []);
           document.getElementById("statRegistrar").innerText =
             data.registrar?.imported_count ||
             data.registrar?.synced ||
@@ -2025,7 +2028,8 @@
             },
           });
           if (!res.ok) return;
-          const data = await res.json();
+          const resData = await res.json();
+      const data = Array.isArray(resData) ? resData : (resData.items || []);
           const tbody = document.getElementById("quarantineTbody");
           tbody.innerHTML = "";
           if (!data || data.length === 0) {

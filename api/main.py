@@ -235,6 +235,28 @@ async def get_student_clearance(student_id: str, db: Session = Depends(get_db)):
         "clearance_slip_token": slip_token,
     }
 
+
+@app.get("/students/{student_id}/hold-summary")
+def get_student_hold_summary(student_id: str, db: Session = Depends(get_db)):
+    student = db.scalar(select(Student).where(Student.student_id == student_id))
+    if not student:
+        raise HTTPException(status_code=404, detail=f"Student {student_id} not found")
+    records = db.scalars(select(ClearanceRecord).where(ClearanceRecord.student_id == student_id)).all()
+    pending_count = sum(1 for r in records if r.status != ClearanceStatus.CLEARED)
+    return {
+        "student_id": student.student_id,
+        "masked_id": mask_student_id(student.student_id),
+        "pending_count": pending_count,
+        "records": [
+            {
+                "office": r.office.value,
+                "status": r.status.value,
+                "remarks": r.remarks,
+            }
+            for r in records
+        ],
+    }
+
 @app.get("/offices/{office_id}/queue")
 def get_office_queue(
     office_id: str,
@@ -250,7 +272,7 @@ def get_office_queue(
 
     stmt = select(ClearanceRecord).where(
         ClearanceRecord.office == target_office,
-        ClearanceRecord.status == ClearanceStatus.HOLD,
+        ClearanceRecord.status != ClearanceStatus.CLEARED,
     )
     records = db.scalars(stmt).all()
 
@@ -269,7 +291,7 @@ def get_office_queue(
             "updated_by": r.updated_by,
             "updated_at": r.updated_at.isoformat() if r.updated_at else None,
         })
-    return items
+    return {"count": len(items), "items": items}
 
 @app.post("/offices/{office_id}/sign-off")
 def staff_sign_off(
@@ -361,11 +383,12 @@ def verify_clearance_slip(
     }
 
 @app.get("/admin/quarantine-log")
-@app.get("/admin/audit-logs")
 def get_quarantine_log(
     staff: StaffUser = Depends(get_current_staff),
     db: Session = Depends(get_db),
 ):
+    if not staff.is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required")
     rejections = db.scalars(
         select(IngestionRejectionLog).order_by(IngestionRejectionLog.created_at.desc()).limit(50)
     ).all()
@@ -379,6 +402,30 @@ def get_quarantine_log(
         }
         for r in rejections
     ]
+
+@app.get("/admin/audit-logs")
+def get_clearance_audit_logs(
+    staff: StaffUser = Depends(get_current_staff),
+    db: Session = Depends(get_db),
+):
+    if not staff.is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required")
+    records = db.scalars(
+        select(ClearanceRecord).order_by(ClearanceRecord.updated_at.desc())
+    ).all()
+    trail = [
+        {
+            "student_id": r.student_id,
+            "masked_student_id": mask_student_id(r.student_id),
+            "office": r.office.value,
+            "status": r.status.value,
+            "remarks": r.remarks,
+            "updated_by": r.updated_by,
+            "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+        }
+        for r in records
+    ]
+    return {"clearance_audit_trail": trail}
 
 @app.post("/admin/trigger-import")
 async def trigger_import_pipeline(
@@ -394,7 +441,7 @@ async def trigger_import_pipeline(
     drop_stats = await run_in_threadpool(scan_drop_folder, db)
 
     total_holds = db.scalar(
-        select(func.count()).select_from(ClearanceRecord).where(ClearanceRecord.status == ClearanceStatus.HOLD)
+        select(func.count()).select_from(ClearanceRecord).where(ClearanceRecord.status != ClearanceStatus.CLEARED)
     ) or 0
     total_students = db.scalar(select(func.count()).select_from(Student)) or 0
 
@@ -407,7 +454,7 @@ async def trigger_import_pipeline(
         cnt = db.scalar(
             select(func.count()).select_from(ClearanceRecord).where(
                 ClearanceRecord.office == off,
-                ClearanceRecord.status == ClearanceStatus.HOLD,
+                ClearanceRecord.status != ClearanceStatus.CLEARED,
             )
         )
         hold_summary[off.value] = cnt or 0
@@ -441,32 +488,31 @@ def export_reports(
     students = db.scalars(
         select(Student).options(selectinload(Student.clearance_records)).order_by(Student.student_id)
     ).all()
-    rows = []
+    records = []
     for s in students:
         status_map = {r.office.value: r.status.value for r in s.clearance_records}
-        rows.append({
+        is_cleared = len(status_map) > 0 and all(status_map.get(o.value) == "CLEARED" for o in OfficeType)
+        records.append({
             "student_id": s.student_id,
             "masked_id": mask_student_id(s.student_id),
             "name": s.full_name,
             "program": s.program_code,
             "year_level": s.year_level,
-            "status": "CLEARED" if all(status_map.get(o.value) == "CLEARED" for o in OfficeType) else "HOLD"
+            "status": "CLEARED" if is_cleared else "HOLD",
+            "fully_cleared": is_cleared,
         })
-
     if format == "csv":
         out = io.StringIO()
-        w = csv.DictWriter(out, fieldnames=["student_id", "masked_id", "name", "program", "year_level", "status"])
+        w = csv.DictWriter(out, fieldnames=["student_id", "masked_id", "name", "program", "year_level", "status", "fully_cleared"])
         w.writeheader()
-        w.writerows(rows)
+        w.writerows(records)
         return Response(content=out.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=clearance_summary.csv"})
-
     if format == "xml":
-        root = StdET.Element("ClearanceSummaryReport")
-        for r in rows:
-            el = StdET.SubElement(root, "Student", id=r["student_id"])
+        root = StdET.Element("ClearanceReport")
+        for r in records:
+            el = StdET.SubElement(root, "Student", id=r["student_id"], masked=r["masked_id"])
             for k, v in r.items():
                 c = StdET.SubElement(el, k)
                 c.text = str(v)
         return Response(content=StdET.tostring(root, encoding="utf-8"), media_type="application/xml")
-
-    return rows
+    return {"records": records}
