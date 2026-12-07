@@ -1185,27 +1185,38 @@
           </div>
 
           <form onsubmit="verifySlip(event)">
-            <div class="form-group">
-              <label>Clearance Slip JWT Token</label>
-              <textarea
-                id="verifyTokenInput"
-                rows="3"
-                placeholder="Paste the clearance slip token here..."
-                required
-              ></textarea>
-            </div>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap">
-              <button type="submit" class="btn btn-primary">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+              <button type="submit" class="btn btn-primary" style="white-space: nowrap !important; min-width: max-content !important;">
                 Verify Slip Authenticity
               </button>
               <button
                 type="button"
                 class="btn btn-outline"
+                style="white-space: nowrap !important; min-width: max-content !important;"
                 onclick="loadLastGeneratedToken()"
               >
                 Paste Last Generated Slip
               </button>
             </div>
+
+            <!-- Collapsible Token Input for Non-Tech UI with Tamper Testing Support -->
+            <details style="background: var(--pearl); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; margin-top: 0.5rem;">
+              <summary style="cursor: pointer; font-weight: 600; color: var(--primary); font-size: 0.875rem;">
+                Advanced Mode: Inspect Token Payload & Manual Tamper Testing
+              </summary>
+              <div class="form-group" style="margin-top: 0.75rem;">
+                <label style="font-size: 0.8rem; color: var(--text-muted);">
+                  Cryptographic JWT Token Payload (Auto-populated by QR image scan or Paste bridge)
+                </label>
+                <textarea
+                  id="verifyTokenInput"
+                  rows="3"
+                  placeholder="Paste or inspect the raw clearance slip token here..."
+                  style="font-family: monospace; font-size: 0.8rem;"
+                  required
+                ></textarea>
+              </div>
+            </details>
           </form>
         </div>
 
