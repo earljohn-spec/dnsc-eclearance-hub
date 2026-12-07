@@ -3,6 +3,10 @@
 # One-Click Server Launcher
 # ==============================================================================
 
+# 1. Set environment variables in the parent process (inherited by all child windows)
+$env:REGISTRAR_API_KEY = "it312-registrar-secret-key"
+$env:STARTER_HMAC_KEY = "it312-starter-demo-key-change-me"
+
 Write-Host ">>> Preparing drop folder..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path "drop_folder" | Out-Null
 Copy-Item -Path "IT312_Final_Project_Starter_Kit\drop_folder\*" -Destination "drop_folder" -Force -Recurse

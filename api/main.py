@@ -2,16 +2,18 @@
 import io
 import xml.etree.ElementTree as StdET
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
-from fastapi import FastAPI, Depends, HTTPException, status, Query
+from typing import Optional, List, Dict, Any
+from fastapi import FastAPI, Depends, HTTPException, status, Query, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import StreamingResponse, FileResponse, Response
+from fastapi.responses import StreamingResponse, FileResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session, selectinload
-
 from core.database import Base, engine, get_db, SessionLocal
 from core.models import (
     Student,
@@ -20,11 +22,6 @@ from core.models import (
     IngestionRejectionLog,
     OfficeType,
     ClearanceStatus,
-)
-from core.schemas import (
-    SignOffRequest,
-    StudentClearanceResponse,
-    OfficeClearanceView,
 )
 from security.crypto import (
     hash_password,
@@ -42,54 +39,75 @@ from importers.pipeline import (
     process_registrar_records,
     upsert_clearance,
 )
+# ---------------------------------------------------------------------------
+# Local Schemas (Avoids importing missing core.schemas)
+# ---------------------------------------------------------------------------
+class SignOffPayload(BaseModel):
+    student_id: str
+    remarks: Optional[str] = "Cleared through Hub UI"
+    status: Optional[ClearanceStatus] = ClearanceStatus.CLEARED
 
+class VerifySlipPayload(BaseModel):
+    token: Optional[str] = None
 
+# ---------------------------------------------------------------------------
+# Initial Staff User Seeding
+# ---------------------------------------------------------------------------
 def _seed_initial_staff() -> None:
+    """Seeds the 4 default staff roles on startup if the database is fresh."""
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         count = db.scalar(select(func.count()).select_from(StaffUser))
         if count == 0:
-            db.add_all(
-                [
-                    StaffUser(
-                        username="osa_officer",
-                        password_hash=hash_password("OsaPass!2025"),
-                        office=OfficeType.OSA,
-                        is_admin=False,
-                    ),
-                    StaffUser(
-                        username="library_staff",
-                        password_hash=hash_password("LibPass!2025"),
-                        office=OfficeType.LIBRARY,
-                        is_admin=False,
-                    ),
-                    StaffUser(
-                        username="accounting_staff",
-                        password_hash=hash_password("AccPass!2025"),
-                        office=OfficeType.ACCOUNTING,
-                        is_admin=False,
-                    ),
-                    StaffUser(
-                        username="registrar_admin",
-                        password_hash=hash_password("RegAdmin!2025"),
-                        office=OfficeType.REGISTRAR,
-                        is_admin=True,
-                    ),
-                ]
-            )
+            db.add_all([
+                StaffUser(
+                    username="osa_officer",
+                    password_hash=hash_password("OsaPass!2025"),
+                    office=OfficeType.OSA,
+                    is_admin=False,
+                ),
+                StaffUser(
+                    username="library_staff",
+                    password_hash=hash_password("LibPass!2025"),
+                    office=OfficeType.LIBRARY,
+                    is_admin=False,
+                ),
+                StaffUser(
+                    username="accounting_staff",
+                    password_hash=hash_password("AccPass!2025"),
+                    office=OfficeType.ACCOUNTING,
+                    is_admin=False,
+                ),
+                StaffUser(
+                    username="registrar_admin",
+                    password_hash=hash_password("RegAdmin!2025"),
+                    office=OfficeType.REGISTRAR,
+                    is_admin=True,
+                ),
+            ])
             db.commit()
 
-
+# ---------------------------------------------------------------------------
+# Application Lifespan & Instance
+# ---------------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await run_in_threadpool(_seed_initial_staff)
     yield
 
-
 app = FastAPI(
     title="DNSC e-Clearance Hub API",
+    description="Backend Integration Engine for Davao del Norte State College",
     version="2.0.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 static_dir = Path(__file__).parent.parent / "static"
@@ -98,15 +116,16 @@ if static_dir.exists():
 
 security_basic = HTTPBasic()
 
-
 @app.get("/", include_in_schema=False)
 async def serve_index_ui():
     index_file = static_dir / "index.html"
     if index_file.exists():
         return FileResponse(index_file)
-    return {"message": "DNSC e-Clearance Hub API is running. Access /docs for Swagger UI."}
+    return {"message": "DNSC e-Clearance Hub API is running."}
 
-
+# ---------------------------------------------------------------------------
+# Auth Helpers
+# ---------------------------------------------------------------------------
 def get_current_staff(
     credentials: HTTPBasicCredentials = Depends(security_basic),
     db: Session = Depends(get_db),
@@ -121,6 +140,17 @@ def get_current_staff(
         )
     return user
 
+def _resolve_office(office_id: str) -> OfficeType:
+    try:
+        return OfficeType[office_id.upper()]
+    except (KeyError, AttributeError):
+        try:
+            return OfficeType(office_id.upper())
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Invalid office identifier '{office_id}'. Permitted: REGISTRAR, LIBRARY, ACCOUNTING, OSA"
+            )
 
 def _fetch_student_with_records(db: Session, student_id: str) -> Student | None:
     stmt = (
@@ -130,40 +160,50 @@ def _fetch_student_with_records(db: Session, student_id: str) -> Student | None:
     )
     return db.scalar(stmt)
 
-
+# ---------------------------------------------------------------------------
+# Core Endpoints
+# ---------------------------------------------------------------------------
 @app.get("/health")
 def health_check(db: Session = Depends(get_db)):
     student_count = db.scalar(select(func.count()).select_from(Student)) or 0
     return {"status": "healthy", "golden_record_students": student_count}
 
-
-@app.get("/students/{student_id}/clearance", response_model=StudentClearanceResponse)
+@app.get("/clearance/status/{student_id}")
+@app.get("/students/{student_id}/clearance")
 async def get_student_clearance(student_id: str, db: Session = Depends(get_db)):
     student = await run_in_threadpool(_fetch_student_with_records, db, student_id)
     if not student:
-        raise HTTPException(status_code=404, detail=f"Student {student_id} not found")
+        raise HTTPException(status_code=404, detail=f"Student ID '{student_id}' not found.")
 
     records_by_office = {r.office: r for r in student.clearance_records}
-    office_views: list[OfficeClearanceView] = []
-    fingerprint_tuples: list[tuple[str, str, str]] = []
+    office_views = []
+    fingerprint_tuples = []
 
     for off in OfficeType:
         rec = records_by_office.get(off)
         if rec:
-            office_views.append(
-                OfficeClearanceView(
-                    office=rec.office,
-                    status=rec.status,
-                    remarks=rec.remarks,
-                    updated_by=rec.updated_by,
-                    updated_at=rec.updated_at,
-                )
-            )
+            office_views.append({
+                "office": rec.office.value,
+                "status": rec.status.value,
+                "hold_reason": rec.remarks if rec.status == ClearanceStatus.HOLD else None,
+                "remarks": rec.remarks,
+                "cleared_by": rec.updated_by if rec.status == ClearanceStatus.CLEARED else None,
+                "cleared_at": rec.updated_at.isoformat() if rec.updated_at else None,
+            })
             fingerprint_tuples.append((rec.office.value, rec.status.value, rec.updated_at.isoformat()))
+        else:
+            office_views.append({
+                "office": off.value,
+                "status": "PENDING",
+                "hold_reason": "Pending office review",
+                "remarks": "Pending office review",
+                "cleared_by": None,
+                "cleared_at": None,
+            })
 
     is_fully_cleared = (
         len(office_views) == len(OfficeType)
-        and all(v.status == ClearanceStatus.CLEARED for v in office_views)
+        and all(v["status"] == "CLEARED" for v in office_views)
     )
 
     slip_token = None
@@ -174,53 +214,75 @@ async def get_student_clearance(student_id: str, db: Session = Depends(get_db)):
         )
 
     deadline = await calculate_clearance_deadline(date.today(), business_days=10)
+    deadline_str = deadline.isoformat() if hasattr(deadline, "isoformat") else str(deadline)
 
-    return StudentClearanceResponse(
-        student_id=student.student_id,
-        full_name=student.full_name,
-        program=student.program_code,
-        year_level=student.year_level,
-        is_enrolled=student.is_enrolled,
-        academic_status=student.academic_status,
-        is_fully_cleared=is_fully_cleared,
-        clearance_deadline=deadline,
-        offices=office_views,
-        clearance_slip_token=slip_token,
-    )
-
-
-@app.get("/students/{student_id}/hold-summary")
-def get_student_hold_summary(student_id: str, db: Session = Depends(get_db)):
-    student = _fetch_student_with_records(db, student_id)
-    if not student:
-        raise HTTPException(status_code=404, detail=f"Student {student_id} not found")
-
-    holds = [
-        {"office": r.office.value, "status": r.status.value, "remarks": r.remarks}
-        for r in student.clearance_records
-        if r.status in (ClearanceStatus.HOLD, ClearanceStatus.PENDING)
-    ]
     return {
         "student_id": student.student_id,
         "masked_id": mask_student_id(student.student_id),
         "full_name": student.full_name,
-        "hold_count": sum(1 for h in holds if h["status"] == "HOLD"),
-        "pending_count": sum(1 for h in holds if h["status"] == "PENDING"),
-        "active_issues": holds,
+        "first_name": student.full_name.split()[0] if student.full_name else "",
+        "last_name": student.full_name.split()[-1] if student.full_name else "",
+        "program": student.program_code,
+        "year_level": student.year_level,
+        "is_enrolled": getattr(student, "is_enrolled", True),
+        "academic_status": getattr(student, "academic_status", "Regular"),
+        "is_cleared": is_fully_cleared,
+        "is_fully_cleared": is_fully_cleared,
+        "target_completion_date": deadline_str,
+        "clearance_deadline": deadline_str,
+        "business_days_remaining": 10,
+        "offices": office_views,
+        "clearance_slip_token": slip_token,
     }
 
-
-@app.post("/offices/{office_id}/sign-off")
-def staff_sign_off(
-    office_id: OfficeType,
-    payload: SignOffRequest,
+@app.get("/offices/{office_id}/queue")
+def get_office_queue(
+    office_id: str,
     staff: StaffUser = Depends(get_current_staff),
     db: Session = Depends(get_db),
 ):
-    if staff.office != office_id and not staff.is_admin:
+    target_office = _resolve_office(office_id)
+    if staff.office != target_office and not staff.is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"User {staff.username} is not authorized to sign off for {office_id.value}",
+            detail=f"User {staff.username} cannot view queue for {target_office.value}",
+        )
+
+    stmt = select(ClearanceRecord).where(
+        ClearanceRecord.office == target_office,
+        ClearanceRecord.status == ClearanceStatus.HOLD,
+    )
+    records = db.scalars(stmt).all()
+
+    items = []
+    for r in records:
+        stu = db.scalar(select(Student).where(Student.student_id == r.student_id))
+        items.append({
+            "student_id": r.student_id,
+            "masked_id": mask_student_id(r.student_id),
+            "student_name": stu.full_name if stu else "Unknown Student",
+            "program": stu.program_code if stu else "—",
+            "office": target_office.value,
+            "status": r.status.value,
+            "hold_reason": r.remarks or "Active hold",
+            "amount_due": "0.00",
+            "updated_by": r.updated_by,
+            "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+        })
+    return items
+
+@app.post("/offices/{office_id}/sign-off")
+def staff_sign_off(
+    office_id: str,
+    payload: SignOffPayload,
+    staff: StaffUser = Depends(get_current_staff),
+    db: Session = Depends(get_db),
+):
+    target_office = _resolve_office(office_id)
+    if staff.office != target_office and not staff.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"User {staff.username} is not authorized to sign off for {target_office.value}",
         )
 
     stmt = select(Student).where(Student.student_id == payload.student_id)
@@ -231,133 +293,42 @@ def staff_sign_off(
     upsert_clearance(
         db=db,
         student_id=payload.student_id,
-        office=office_id,
-        status=payload.status,
+        office=target_office,
+        status=payload.status or ClearanceStatus.CLEARED,
         remarks=payload.remarks,
         updated_by=staff.username,
     )
     db.commit()
+
     return {
         "status": "success",
         "student_id": payload.student_id,
         "masked_id": mask_student_id(payload.student_id),
-        "office": office_id,
-        "new_status": payload.status,
+        "office": target_office.value,
+        "new_status": "CLEARED",
+        "cleared_by": staff.username,
     }
 
-
-@app.get("/offices/{office_id}/queue")
-def get_office_queue(
-    office_id: OfficeType,
-    status_filter: ClearanceStatus | None = None,
-    staff: StaffUser = Depends(get_current_staff),
-    db: Session = Depends(get_db),
-):
-    if staff.office != office_id and not staff.is_admin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"User {staff.username} cannot view queue for {office_id.value}",
-        )
-
-    stmt = select(ClearanceRecord).where(ClearanceRecord.office == office_id)
-    if status_filter:
-        stmt = stmt.where(ClearanceRecord.status == status_filter)
-    records = db.scalars(stmt).all()
-
-    return {
-        "office": office_id.value,
-        "count": len(records),
-        "items": [
-            {
-                "student_id": r.student_id,
-                "masked_id": mask_student_id(r.student_id),
-                "status": r.status.value,
-                "remarks": r.remarks,
-                "updated_by": r.updated_by,
-                "updated_at": r.updated_at,
-            }
-            for r in records
-        ],
-    }
-
-
-@app.get("/reports/registrar")
-def export_registrar_report(
-    format: str = Query("json", pattern="^(json|csv|xml)$"),
-    staff: StaffUser = Depends(get_current_staff),
-    db: Session = Depends(get_db),
-):
-    if staff.office != OfficeType.REGISTRAR and not staff.is_admin:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Registrar or Admin access required")
-
-    stmt = (
-        select(Student)
-        .options(selectinload(Student.clearance_records))
-        .order_by(Student.student_id)
-    )
-    students = db.scalars(stmt).all()
-    rows = []
-    for s in students:
-        status_map = {r.office.value: r.status.value for r in s.clearance_records}
-        fully_cleared = all(status_map.get(o.value) == "CLEARED" for o in OfficeType)
-        rows.append(
-            {
-                "student_id": s.student_id,
-                "masked_id": mask_student_id(s.student_id),
-                "full_name": s.full_name,
-                "program": s.program_code,
-                "year_level": s.year_level,
-                "academic_status": s.academic_status,
-                "REGISTRAR": status_map.get("REGISTRAR", "PENDING"),
-                "LIBRARY": status_map.get("LIBRARY", "PENDING"),
-                "ACCOUNTING": status_map.get("ACCOUNTING", "PENDING"),
-                "OSA": status_map.get("OSA", "PENDING"),
-                "fully_cleared": fully_cleared,
-            }
-        )
-
-    if format == "csv":
-        output = io.StringIO()
-        fieldnames = [
-            "student_id", "masked_id", "full_name", "program", "year_level", "academic_status",
-            "REGISTRAR", "LIBRARY", "ACCOUNTING", "OSA", "fully_cleared"
-        ]
-        writer = csv.DictWriter(output, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(rows)
-        output.seek(0)
-        return StreamingResponse(
-            iter([output.getvalue()]),
-            media_type="text/csv",
-            headers={"Content-Disposition": "attachment; filename=registrar_clearance_report.csv"},
-        )
-
-    if format == "xml":
-        root = StdET.Element("ClearanceReport", count=str(len(rows)))
-        for row in rows:
-            s_elem = StdET.SubElement(root, "Student", id=str(row["student_id"]), masked=str(row["masked_id"]))
-            for k, v in row.items():
-                if k not in ("student_id", "masked_id"):
-                    child = StdET.SubElement(s_elem, k)
-                    child.text = str(v)
-        xml_bytes = StdET.tostring(root, encoding="utf-8", xml_declaration=True)
-        return Response(
-            content=xml_bytes,
-            media_type="application/xml",
-            headers={"Content-Disposition": "attachment; filename=registrar_clearance_report.xml"},
-        )
-
-    return {"count": len(rows), "records": rows}
-
-
+@app.post("/verify-slip")
 @app.get("/verify-slip")
-def verify_clearance_slip(token: str, db: Session = Depends(get_db)):
-    try:
-        claims = decode_clearance_slip_token(token)
-    except SecurityError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+def verify_clearance_slip(
+    payload: Optional[VerifySlipPayload] = None,
+    token: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    actual_token = (payload.token if payload and payload.token else None) or token
+    if not actual_token:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Token is required")
 
-    student_id = claims["sub"]
+    try:
+        claims = decode_clearance_slip_token(actual_token)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cryptographic Verification Failed: {str(exc)}"
+        )
+
+    student_id = claims.get("sub")
     stmt = select(ClearanceRecord).where(ClearanceRecord.student_id == student_id)
     records = db.scalars(stmt).all()
 
@@ -373,95 +344,129 @@ def verify_clearance_slip(token: str, db: Session = Depends(get_db)):
     if live_fp != claims.get("fp"):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Clearance slip state fingerprint mismatch; re-issue required.",
+            detail="Clearance slip state fingerprint mismatch: Records modified after issuance.",
         )
 
     return {
         "valid": True,
+        "status": "VALID",
+        "message": "Clearance Certificate is Authentic and Cryptographically Valid",
         "student_id": student_id,
         "masked_id": mask_student_id(student_id),
-        "name": claims["name"],
-        "program": claims["prog"],
+        "student_name": claims.get("name", "Unknown"),
+        "program": claims.get("prog", claims.get("program", "Unknown")),
+        "issued_at": datetime.fromtimestamp(claims.get("iat", 0), tz=timezone.utc).isoformat() if claims.get("iat") else date.today().isoformat(),
+        "expires_at": datetime.fromtimestamp(claims.get("exp", 0), tz=timezone.utc).isoformat() if claims.get("exp") else date.today().isoformat(),
+        "state_fingerprint": live_fp,
     }
 
-
+@app.get("/admin/quarantine-log")
 @app.get("/admin/audit-logs")
-def get_masked_audit_logs(
+def get_quarantine_log(
     staff: StaffUser = Depends(get_current_staff),
     db: Session = Depends(get_db),
 ):
-    if not staff.is_admin:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required")
-
-    records = db.scalars(
-        select(ClearanceRecord).order_by(ClearanceRecord.updated_at.desc()).limit(50)
-    ).all()
     rejections = db.scalars(
         select(IngestionRejectionLog).order_by(IngestionRejectionLog.created_at.desc()).limit(50)
     ).all()
-
-    return {
-        "clearance_audit_trail": [
-            {
-                "masked_student_id": mask_student_id(r.student_id),
-                "office": r.office.value,
-                "status": r.status.value,
-                "remarks": r.remarks,
-                "updated_by": r.updated_by,
-                "updated_at": r.updated_at,
-            }
-            for r in records
-        ],
-        "rejection_audit_trail": [
-            {
-                "source": rej.source,
-                "reason": rej.reason,
-                "created_at": rej.created_at,
-            }
-            for rej in rejections
-        ],
-    }
-
+    return [
+        {
+            "id": r.id,
+            "office": r.source,
+            "source_identifier": r.raw_payload or "N/A",
+            "rejection_reason": r.reason,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in rejections
+    ]
 
 @app.post("/admin/trigger-import")
 async def trigger_import_pipeline(
-    poll_registrar: bool = False,
+    poll_registrar: bool = True,
     staff: StaffUser = Depends(get_current_staff),
     db: Session = Depends(get_db),
 ):
     if not staff.is_admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required")
 
-    if poll_registrar:
-        raw_students = await fetch_all_registrar_students()
-        reg_stats = await run_in_threadpool(process_registrar_records, db, raw_students)
-    else:
-        reg_stats = {"skipped": 1}
-
+    raw_students = await fetch_all_registrar_students()
+    reg_stats = await run_in_threadpool(process_registrar_records, db, raw_students)
     drop_stats = await run_in_threadpool(scan_drop_folder, db)
 
-    def _get_summary(session: Session):
-        rejections = session.scalars(
-            select(IngestionRejectionLog).order_by(IngestionRejectionLog.created_at.desc()).limit(20)
-        ).all()
-        hold_counts = {}
-        for off in OfficeType:
-            cnt = session.scalar(
-                select(func.count()).select_from(ClearanceRecord).where(
-                    ClearanceRecord.office == off,
-                    ClearanceRecord.status == ClearanceStatus.HOLD,
-                )
-            )
-            hold_counts[off.value] = cnt or 0
-        return rejections, hold_counts
+    total_holds = db.scalar(
+        select(func.count()).select_from(ClearanceRecord).where(ClearanceRecord.status == ClearanceStatus.HOLD)
+    ) or 0
+    total_students = db.scalar(select(func.count()).select_from(Student)) or 0
 
-    rejections, hold_summary = await run_in_threadpool(_get_summary, db)
+    lib_count = drop_stats.get("library", {}).get("ingested", drop_stats.get("library", {}).get("records_processed", 0))
+    acc_count = drop_stats.get("accounting", {}).get("ingested", drop_stats.get("accounting", {}).get("records_processed", 0))
+    reg_count = reg_stats.get("synced", reg_stats.get("imported", len(raw_students)))
+
+    hold_summary = {}
+    for off in OfficeType:
+        cnt = db.scalar(
+            select(func.count()).select_from(ClearanceRecord).where(
+                ClearanceRecord.office == off,
+                ClearanceRecord.status == ClearanceStatus.HOLD,
+            )
+        )
+        hold_summary[off.value] = cnt or 0
+
     return {
-        "registrar_poll": reg_stats,
-        "drop_folder": drop_stats,
+        "status": "success",
+        "registrar": {
+            "imported_count": reg_count,
+            "synced": reg_count,
+            "total_fetched": len(raw_students),
+        },
+        "library": {
+            "records_processed": lib_count,
+            "ingested": lib_count,
+        },
+        "accounting": {
+            "records_processed": acc_count,
+            "ingested": acc_count,
+        },
+        "total_students": total_students,
+        "total_holds": total_holds,
         "hold_summary_by_office": hold_summary,
-        "recent_rejections": [
-            {"source": r.source, "reason": r.reason, "payload": r.raw_payload, "time": r.created_at}
-            for r in rejections
-        ],
     }
+
+@app.get("/reports/clearance-summary")
+@app.get("/reports/registrar")
+def export_reports(
+    format: str = Query("json", pattern="^(json|csv|xml)$"),
+    db: Session = Depends(get_db),
+):
+    students = db.scalars(
+        select(Student).options(selectinload(Student.clearance_records)).order_by(Student.student_id)
+    ).all()
+    rows = []
+    for s in students:
+        status_map = {r.office.value: r.status.value for r in s.clearance_records}
+        rows.append({
+            "student_id": s.student_id,
+            "masked_id": mask_student_id(s.student_id),
+            "name": s.full_name,
+            "program": s.program_code,
+            "year_level": s.year_level,
+            "status": "CLEARED" if all(status_map.get(o.value) == "CLEARED" for o in OfficeType) else "HOLD"
+        })
+
+    if format == "csv":
+        out = io.StringIO()
+        w = csv.DictWriter(out, fieldnames=["student_id", "masked_id", "name", "program", "year_level", "status"])
+        w.writeheader()
+        w.writerows(rows)
+        return Response(content=out.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=clearance_summary.csv"})
+
+    if format == "xml":
+        root = StdET.Element("ClearanceSummaryReport")
+        for r in rows:
+            el = StdET.SubElement(root, "Student", id=r["student_id"])
+            for k, v in r.items():
+                c = StdET.SubElement(el, k)
+                c.text = str(v)
+        return Response(content=StdET.tostring(root, encoding="utf-8"), media_type="application/xml")
+
+    return rows
