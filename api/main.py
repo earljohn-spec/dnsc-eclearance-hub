@@ -141,6 +141,18 @@ def get_current_staff(
         )
     return user
 
+def _extract_amount_due(remarks: Optional[str]) -> float:
+    """Extracts monetary dues (fines or balances) embedded in hold remarks."""
+    if not remarks:
+        return 0.0
+    m = re.search(r"(?:Fines|Balance):\s*(?:PHP\s*)?([0-9,]+(?:\.[0-9]{1,2})?)", remarks, re.IGNORECASE)
+    if m:
+        try:
+            return float(m.group(1).replace(",", ""))
+        except ValueError:
+            return 0.0
+    return 0.0
+
 def _resolve_office(office_id: str) -> OfficeType:
     try:
         return OfficeType[office_id.upper()]
@@ -245,6 +257,7 @@ async def get_clearance_status(
             cleared_by_val = rec.updated_by if st_val == "CLEARED" else None
             cleared_at_val = rec.updated_at.isoformat() if (rec.updated_at and st_val == "CLEARED") else (rec.updated_at.isoformat() if rec.updated_at else None)
 
+            amt_due = _extract_amount_due(remarks_val) if st_val == "HOLD" else 0.0
             office_views.append({
                 "office": off_key,
                 "status": st_val,
@@ -253,7 +266,7 @@ async def get_clearance_status(
                 "remarks": remarks_val,
                 "cleared_by": cleared_by_val,
                 "cleared_at": cleared_at_val,
-                "amount_due": 0.0,
+                "amount_due": amt_due,
                 "updated_at": rec.updated_at.isoformat() if rec.updated_at else None,
             })
             clearances_compat.append({
@@ -261,7 +274,7 @@ async def get_clearance_status(
                 "status": st_val,
                 "reason": reason_val,
                 "remarks": remarks_val,
-                "amount_due": 0.0,
+                "amount_due": amt_due,
                 "updated_at": rec.updated_at.isoformat() if rec.updated_at else None,
             })
         else:
@@ -417,6 +430,7 @@ def get_office_queue(
     items = []
     for r in records:
         stu = db.scalar(select(Student).where(Student.student_id == r.student_id))
+        amt = _extract_amount_due(r.remarks)
         items.append({
             "student_id": r.student_id,
             "masked_id": mask_student_id(r.student_id),
@@ -425,7 +439,7 @@ def get_office_queue(
             "office": target_office.value,
             "status": r.status.value,
             "hold_reason": r.remarks or "Active hold",
-            "amount_due": "0.00",
+            "amount_due": f"{amt:.2f}",
             "updated_by": r.updated_by,
             "updated_at": r.updated_at.isoformat() if r.updated_at else None,
         })
