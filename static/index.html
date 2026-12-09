@@ -810,16 +810,16 @@
 
     <!-- Navigation Tabs -->
     <div class="nav-tabs no-print">
-      <button class="tab-btn active" onclick="showTab('tab-lookup', event)">
+      <button id="tabBtnLookup" class="tab-btn active" onclick="showTab('tab-lookup', event)">
         Student Clearance
       </button>
-      <button class="tab-btn" onclick="showTab('tab-offices', event)">
+      <button id="tabBtnOffices" class="tab-btn" style="display: none;" onclick="showTab('tab-offices', event)">
         Office Sign-Off
       </button>
-      <button class="tab-btn" onclick="showTab('tab-verify', event)">
+      <button id="tabBtnVerify" class="tab-btn" onclick="showTab('tab-verify', event)">
         QR Slip Verifier
       </button>
-      <button class="tab-btn" onclick="showTab('tab-admin', event)">
+      <button id="tabBtnAdmin" class="tab-btn" style="display: none;" onclick="showTab('tab-admin', event)">
         Admin & Ingestion
       </button>
     </div>
@@ -1380,7 +1380,7 @@
                   <th style="width: 50px;">ID</th>
                   <th style="width: 90px;">Office</th>
                   <th>Quarantined Record & Source</th>
-                  <th style="width: 280px;">Rejection Reason & Anomaly</th>
+                  <th style="width: 320px;">Diagnostic Anomaly & Policy Violation</th>
                   <th style="width: 150px;">Timestamp</th>
                 </tr>
               </thead>
@@ -1718,7 +1718,6 @@
         const adminLock = document.getElementById("adminLockScreen");
         const adminContent = document.getElementById("adminPortalContent");
         const adminClearBtn = document.getElementById("adminClearBtn");
-
         const menuAvatar = document.getElementById("userMenuAvatar");
         const menuLabel = document.getElementById("userMenuLabel");
         const dropName = document.getElementById("dropdownUserName");
@@ -1727,6 +1726,8 @@
         const dropOfficeRow = document.getElementById("dropdownOfficeRow");
         const dropOfficeVal = document.getElementById("dropdownOfficeValue");
         const dropAction = document.getElementById("dropdownActionBtn");
+        const tabBtnOffices = document.getElementById("tabBtnOffices");
+        const tabBtnAdmin = document.getElementById("tabBtnAdmin");
 
         if (currentAuth) {
           if (menuAvatar)
@@ -1746,10 +1747,8 @@
           if (dropOfficeVal) dropOfficeVal.innerText = currentAuth.office;
           if (dropAction) {
             dropAction.innerText = "Sign Out / End Session";
-            dropAction.className =
-              "btn btn-dropdown-action btn-dropdown-logout";
+            dropAction.className = "btn btn-dropdown-action btn-dropdown-logout";
           }
-
           if (indicator)
             indicator.innerHTML = `<span><strong>${currentAuth.username}</strong> (${currentAuth.office}${currentAuth.isAdmin ? " | Admin" : ""})</span>`;
           if (authBtn) {
@@ -1757,7 +1756,6 @@
             authBtn.className = "btn btn-danger btn-sm";
             authBtn.onclick = handleLogout;
           }
-
           if (officeLock) officeLock.style.display = "none";
           if (officeContent) officeContent.style.display = "block";
           const offSel = document.getElementById("officeSelect");
@@ -1790,7 +1788,6 @@
             dropAction.innerText = "Staff Sign In";
             dropAction.className = "btn btn-dropdown-action btn-dropdown-login";
           }
-
           if (indicator)
             indicator.innerHTML = "<span>Guest (Public Access)</span>";
           if (authBtn) {
@@ -1798,15 +1795,21 @@
             authBtn.className = "btn btn-gold btn-sm";
             authBtn.onclick = openLoginModal;
           }
-
           if (officeLock) officeLock.style.display = "block";
           if (officeContent) officeContent.style.display = "none";
           if (adminLock) adminLock.style.display = "block";
           if (adminContent) adminContent.style.display = "none";
           if (adminClearBtn) adminClearBtn.style.display = "none";
         }
-      }
 
+        // Unconditional Role-Based Navigation Tab Visibility
+        if (tabBtnOffices) {
+          tabBtnOffices.style.display = currentAuth ? "inline-block" : "none";
+        }
+        if (tabBtnAdmin) {
+          tabBtnAdmin.style.display = (currentAuth && currentAuth.isAdmin) ? "inline-block" : "none";
+        }
+      }
       function openLoginModal(prefillUser = "") {
         document.getElementById("loginModal").classList.add("active");
         document.getElementById("loginError").innerText = "";
@@ -2150,6 +2153,16 @@
       }
 
       function showTab(tabId, ev) {
+        // Role-based route guard
+        if (tabId === "tab-offices" && !currentAuth) {
+          showReactiveToast("Office Sign-Off requires staff credentials.", "warning");
+          tabId = "tab-lookup";
+        }
+        if (tabId === "tab-admin" && (!currentAuth || !currentAuth.isAdmin)) {
+          showReactiveToast("Admin & Ingestion requires administrator credentials.", "warning");
+          tabId = "tab-lookup";
+        }
+
         document
           .querySelectorAll(".tab-pane")
           .forEach((el) => el.classList.remove("active"));
@@ -2484,13 +2497,15 @@
             tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--success); padding:1.5rem;">All student clearance obligations are cleared for ${office}!</td></tr>`;
           } else {
             items.forEach((row) => {
+              const holdDetailsHtml = formatQueueHoldDetails(office, row.hold_reason);
+              const balanceHtml = formatQueueBalance(row.amount_due);
               tbody.innerHTML += `
             <tr>
-              <td><strong>${row.student_id}</strong></td>
-              <td>${row.student_name}</td>
-              <td>${row.program}</td>
-              <td style="color:var(--danger);">${row.hold_reason}</td>
-              <td>PHP ${parseFloat(row.amount_due || 0).toFixed(2)}</td>
+              <td><strong>${escapeHtml(row.student_id)}</strong></td>
+              <td><strong>${escapeHtml(row.student_name)}</strong></td>
+              <td><span class="badge" style="background:#e2e8f0; color:#1e293b; font-weight:600;">${escapeHtml(row.program)}</span></td>
+              <td>${holdDetailsHtml}</td>
+              <td>${balanceHtml}</td>
               <td>
                 <button class="btn btn-success btn-sm" onclick="signOffStudent('${row.student_id}')">Sign-Off</button>
               </td>
@@ -2743,6 +2758,113 @@
       }
 
       // --- HUMAN-FRIENDLY QUARANTINE RECORD & SOURCE FORMATTER ---
+      function formatAnomalyReason(reason) {
+        if (!reason) return '<span style="color:var(--text-muted);">—</span>';
+        const r = String(reason);
+        let category = "Validation Error";
+        let badgeStyle = "background:#fef2f2; color:#991b1b; border:1px solid #fecaca;";
+        let summary = r;
+        
+        if (r.includes("Input should be greater than or equal to 0.00") || r.includes("negative")) {
+          category = "Negative Fine Anomaly";
+          summary = "Corrupted ledger entry: Unpaid fine amount cannot be negative (PHP < 0.00).";
+        } else if (r.includes("String should match pattern '^\d{4}-\d{5}$'") || r.includes("Malformed") || r.includes("student_id") || r.includes("student_no")) {
+          category = "Malformed Student ID";
+          summary = "Student ID violates institutional 9-digit format standard (YYYY-NNNNN).";
+        } else if (r.includes("format") && (r.includes("LASTNAME") || r.includes("comma"))) {
+          category = "Name Format Violation";
+          summary = "Student name missing mandatory 'LASTNAME, FIRSTNAME M.' comma-separated structure.";
+        } else if (r.includes("program code") || r.includes("BSHM") || r.includes("Unknown Program")) {
+          category = "Unregistered Program Code";
+          summary = "Program code does not exist in DNSC Curricular Registry.";
+        } else if (r.includes("month must be in 1..12") || r.includes("month 13") || r.includes("date")) {
+          category = "Corrupted Date / Month 13 Trap";
+          summary = "Invalid calendar date detected (synthetic month index out of bounds).";
+        } else if (r.includes("could not convert string to float") || r.includes("Non-numeric") || r.includes("float")) {
+          category = "Ledger Data Type Mismatch";
+          summary = "Corrupted financial ledger: Non-numeric alphabetic value injected in monetary field.";
+        } else if (r.includes("Golden Record") || r.includes("not in Registrar")) {
+          category = "Golden Record Violation";
+          summary = "Ghost record detected: Student ID not found in Master Registrar student database.";
+        } else if (r.includes("LOA") || r.includes("Leave of Absence")) {
+          category = "LOA Administrative Hold";
+          summary = "Academic clearance withheld: Student is officially on Leave of Absence.";
+        }
+        
+        return `<div style="font-size:0.83rem; line-height:1.4;">
+          <div style="margin-bottom:4px;">
+            <span class="badge" style="${badgeStyle} font-weight:700; font-size:0.75rem;">[${escapeHtml(category)}]</span>
+          </div>
+          <div style="font-weight:600; color:var(--text-dark); margin-bottom:2px;">${escapeHtml(summary)}</div>
+          <details style="margin-top:3px; font-size:0.75rem; color:var(--text-muted);">
+            <summary style="cursor:pointer; text-decoration:underline;">Technical trace</summary>
+            <code style="display:block; background:#f1f5f9; padding:4px 6px; border-radius:4px; margin-top:2px; word-break:break-all;">${escapeHtml(r)}</code>
+          </details>
+        </div>`;
+      }
+
+      function formatQueueHoldDetails(office, holdReason) {
+        if (!holdReason) return '<span style="color:var(--text-muted);">No active deficiency</span>';
+        const str = String(holdReason);
+        let html = '<div style="font-size: 0.85rem; line-height: 1.4;">';
+        
+        // Library Hold parsing
+        if (office === "LIBRARY" || str.includes("Books:") || str.includes("Cards:")) {
+          const booksMatch = str.match(/Books:\s*(\d+)/i);
+          const finesMatch = str.match(/Fines:\s*(PHP\s*[0-9,]+(?:\.[0-9]{2})?)/i);
+          const cardsMatch = str.match(/Cards:\s*([^)]+)/i);
+          
+          const bookCount = booksMatch ? parseInt(booksMatch[1]) : 0;
+          const fineText = finesMatch ? finesMatch[1] : null;
+          const cards = cardsMatch ? cardsMatch[1].trim() : null;
+          
+          if (bookCount > 0) {
+            html += `<div style="margin-bottom:3px;"><span class="badge" style="background:#fee2e2; color:#991b1b; border:1px solid #fecaca; font-weight:700;">${bookCount} Unreturned Circulation Material${bookCount > 1 ? 's' : ''}</span></div>`;
+          }
+          if (fineText && !fineText.includes("0.00")) {
+            html += `<div style="margin-bottom:3px;"><span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a;">Assessed Fines: ${escapeHtml(fineText)}</span></div>`;
+          }
+          if (cards) {
+            html += `<div style="color:var(--text-muted); font-size:0.78rem;">Verified Library Card: <strong style="color:var(--primary);">${escapeHtml(cards)}</strong></div>`;
+          }
+          if (bookCount === 0 && (!fineText || fineText.includes("0.00")) && !cards) {
+            html += `<span style="color:var(--text-dark);">${escapeHtml(str)}</span>`;
+          }
+        } else if (office === "ACCOUNTING" || str.includes("Term:") || str.includes("Balance:")) {
+          const balMatch = str.match(/Balance:\s*(PHP\s*[0-9,]+(?:\.[0-9]{2})?)/i);
+          const termMatch = str.match(/Term:\s*([^)]+)/i);
+          const balText = balMatch ? balMatch[1] : null;
+          const termText = termMatch ? termMatch[1].trim() : null;
+          
+          if (balText) {
+            html += `<div style="margin-bottom:3px;"><strong style="color:var(--danger);">Outstanding Ledger Balance: ${escapeHtml(balText)}</strong></div>`;
+          }
+          if (termText) {
+            html += `<div><span class="badge" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1;">Billing Term: ${escapeHtml(termText)}</span></div>`;
+          }
+          if (!balText && !termText) {
+            html += `<span style="color:var(--text-dark);">${escapeHtml(str)}</span>`;
+          }
+        } else {
+          // Registrar / OSA holds
+          html += `<div style="color:var(--danger); font-weight:600;">${escapeHtml(str)}</div>`;
+        }
+        
+        html += '</div>';
+        return html;
+      }
+
+      function formatQueueBalance(amountDue) {
+        const val = parseFloat(amountDue || 0);
+        if (val > 0) {
+          return `<div style="font-weight:700; color:var(--danger); font-size:0.92rem;">PHP ${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  <div style="font-size:0.72rem; color:var(--danger); text-transform:uppercase; font-weight:600;">Due Required</div>`;
+        } else {
+          return `<div style="font-weight:600; color:var(--success); font-size:0.85rem;">PHP 0.00</div>
+                  <div style="font-size:0.72rem; color:var(--text-muted); text-transform:uppercase;">Non-Monetary</div>`;
+        }
+      }
+
       function escapeHtml(str) {
         if (!str) return "";
         return String(str)
@@ -2912,7 +3034,7 @@
             <td style="font-weight: 600; color: var(--text-muted);">${r.id}</td>
             <td><span class="badge badge-warning">${escapeHtml(r.office)}</span></td>
             <td>${formattedRecord}</td>
-            <td style="color:var(--danger); font-size: 0.85rem; font-weight: 500;">${escapeHtml(r.rejection_reason)}</td>
+            <td>${formatAnomalyReason(r.rejection_reason)}</td>
             <td style="font-size: 0.8rem; color: var(--text-muted);">${formattedDate}</td>
           </tr>
         `;
