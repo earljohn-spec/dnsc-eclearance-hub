@@ -1839,6 +1839,122 @@
         }
       }
 
+            function resetAllTabStates() {
+        // 1. Reset Tab 1 (tab-lookup: Student Clearance Inquiry)
+        const sidInput = document.getElementById("searchStudentId");
+        if (sidInput) sidInput.value = "";
+        const factorInput = document.getElementById("searchAuthFactor");
+        if (factorInput) factorInput.value = "";
+        const stuCard = document.getElementById("studentDetailsCard");
+        if (stuCard) stuCard.style.display = "none";
+
+        ["stuName", "stuId", "stuMasked", "stuProg", "stuYear", "slaTarget", "slaDays"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = "";
+        });
+
+        const overallBadge = document.getElementById("stuOverallBadge");
+        if (overallBadge) {
+          overallBadge.className = "badge badge-secondary";
+          overallBadge.innerText = "NO DATA";
+        }
+
+        const stuTableBody = document.getElementById("studentOfficeTableBody");
+        if (stuTableBody) stuTableBody.innerHTML = "";
+
+        const qrContainer = document.getElementById("qrContainer");
+        if (qrContainer) qrContainer.style.display = "none";
+        const qrcode = document.getElementById("qrcode");
+        if (qrcode) qrcode.innerHTML = "";
+        const jwtDisplay = document.getElementById("jwtTokenDisplay");
+        if (jwtDisplay) jwtDisplay.innerText = "";
+
+        // Reset Printable Slip elements (without destroying DOM template container)
+        const printSlip = document.getElementById("printableSlip");
+        if (printSlip) printSlip.style.display = "none";
+        const printTable = document.getElementById("printTableBody");
+        if (printTable) printTable.innerHTML = "";
+        const printQR = document.getElementById("printQR");
+        if (printQR) printQR.innerHTML = "";
+        ["printName", "printId", "printMasked", "printProg", "printYear", "printDate", "printDocTitle", "printStatusNotice", "printQRLabel"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = "";
+        });
+
+        // 2. Reset Tab 2 (tab-offices: Office Clearance Queues)
+        const qTbody = document.getElementById("officeQueueTbody");
+        if (qTbody) qTbody.innerHTML = "";
+        const qSearch = document.getElementById("queueSearchInput");
+        if (qSearch) qSearch.value = "";
+        const qBadge = document.getElementById("queueCountBadge");
+        if (qBadge) qBadge.innerText = "0 Pending";
+        const qUpdated = document.getElementById("queueLastUpdated");
+        if (qUpdated) qUpdated.innerText = "Never";
+
+        // 3. Reset Tab 3 (tab-verify: Cryptographic QR Verifier)
+        const vInput = document.getElementById("verifyTokenInput");
+        if (vInput) vInput.value = "";
+        const vResCard = document.getElementById("verifyResultCard");
+        if (vResCard) vResCard.style.display = "none";
+        const vAlert = document.getElementById("verifyAlert");
+        if (vAlert) {
+          vAlert.style.display = "none";
+          vAlert.innerHTML = "";
+        }
+        const vDetails = document.getElementById("verifyDetails");
+        if (vDetails) vDetails.innerHTML = "";
+
+        const qrInput = document.getElementById("qrImageInput");
+        if (qrInput) qrInput.value = "";
+        const dropZone = document.getElementById("qrDropZone");
+        if (dropZone) {
+          dropZone.classList.remove("drag-over");
+          dropZone.innerHTML = `
+            <div style="font-size: 1.75rem; color: var(--primary); margin-bottom: 0.25rem;">[QR]</div>
+            <div style="font-weight: 600; color: var(--text-dark); margin-bottom: 0.25rem;">
+              Drag and drop DNSC Clearance QR image here
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+              Supports PNG, JPG, or WEBP official clearance slip images
+            </div>
+            <label for="qrImageInput" class="btn btn-outline" style="cursor: pointer; padding: 0.25rem 0.75rem; font-size: 0.8rem;">
+              Select QR Image File
+            </label>
+          `;
+        }
+        const tamperSec = document.getElementById("tamperSection");
+        if (tamperSec) tamperSec.removeAttribute("open");
+
+        // 4. Reset Tab 4 (tab-admin: Ingestion & Quarantine Audit Logs)
+        ["statRegistrar", "statLibrary", "statAccounting", "statHolds"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = "0";
+        });
+        const quTbody = document.getElementById("quarantineTbody");
+        if (quTbody) {
+          quTbody.innerHTML =
+            '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Click "Trigger Ingestion Pipeline" to synchronize upstream data and view quarantine audit logs.</td></tr>';
+        }
+
+        // 5. Reset Login Form & Modal Inputs
+        const uInput = document.getElementById("loginUsername");
+        if (uInput) uInput.value = "";
+        const pInput = document.getElementById("loginPassword");
+        if (pInput) pInput.value = "";
+        const errDiv = document.getElementById("loginError");
+        if (errDiv) errDiv.innerText = "";
+        const quickFill = document.getElementById("quickFillSelect");
+        if (quickFill) quickFill.value = "";
+
+        // 6. Reset In-Memory Cryptographic & Session Cache
+        lastGeneratedToken = "";
+        lastVerifiedStudentId = "";
+        if (queuePollInterval) {
+          clearInterval(queuePollInterval);
+          queuePollInterval = null;
+        }
+      }
+
       async function handleLoginSubmit(e) {
         e.preventDefault();
         const u = document.getElementById("loginUsername").value.trim();
@@ -1876,17 +1992,25 @@
             isAdmin: isAdmin,
           };
           sessionStorage.setItem("dnsc_auth", JSON.stringify(currentAuth));
+
+          // Purge all guest DOM inquiry states to prevent cross-session PII exposure
+          resetAllTabStates();
+
           closeLoginModal();
           updateSessionUI();
-          await refreshActiveTabView("login");
-          pulseActiveTabContainer(getActiveTabId());
-          showReactiveToast("Authenticated as " + currentAuth.username + " (" + currentAuth.office + ")", "info");
 
-          if (
-            document.getElementById("tab-offices").classList.contains("active")
-          ) {
+          const activeTab = getActiveTabId();
+          if (activeTab === "tab-lookup") {
+            showTab("tab-offices");
+            pulseActiveTabContainer("tab-offices");
+          } else if (activeTab === "tab-offices") {
             loadOfficeQueue();
+            pulseActiveTabContainer("tab-offices");
+          } else {
+            pulseActiveTabContainer(activeTab);
           }
+
+          showReactiveToast("Authenticated as " + currentAuth.username + " (" + currentAuth.office + ")", "info");
         } catch (err) {
           errDiv.innerText = "Authentication error: " + err.message;
         }
@@ -1936,87 +2060,21 @@
         }
       }
 
-      function handleLogout() {
+            function handleLogout() {
         const activeTabBeforeLogout = getActiveTabId();
 
         sessionStorage.removeItem("dnsc_auth");
         currentAuth = null;
 
-        if (queuePollInterval) {
-          clearInterval(queuePollInterval);
-          queuePollInterval = null;
-        }
-
-        const uInput = document.getElementById("loginUsername");
-        if (uInput) uInput.value = "";
-        const pInput = document.getElementById("loginPassword");
-        if (pInput) pInput.value = "";
-        const errDiv = document.getElementById("loginError");
-        if (errDiv) errDiv.innerText = "";
-
-        // 1. Reset Tab 1 (tab-lookup) transient display cards
-        const stuCard = document.getElementById("studentDetailsCard");
-        if (stuCard) stuCard.style.display = "none";
-        const printSlip = document.getElementById("printableSlip");
-        if (printSlip) printSlip.style.display = "none";
-
-        // 2. Reset Tab 2 (tab-offices) queue data
-        const qTbody = document.getElementById("officeQueueTbody");
-        if (qTbody) qTbody.innerHTML = "";
-        const qSearch = document.getElementById("queueSearchInput");
-        if (qSearch) qSearch.value = "";
-        const qBadge = document.getElementById("queueCountBadge");
-        if (qBadge) qBadge.innerText = "0 Pending";
-
-        // 3. Reset Tab 3 (tab-verify) verifier state
-        const vInput = document.getElementById("verifyTokenInput");
-        if (vInput) vInput.value = "";
-        const vResCard = document.getElementById("verifyResultCard");
-        if (vResCard) vResCard.style.display = "none";
-        const qrInput = document.getElementById("qrImageInput");
-        if (qrInput) qrInput.value = "";
-        const dropZone = document.getElementById("qrDropZone");
-        if (dropZone) {
-          dropZone.classList.remove("drag-over");
-          dropZone.innerHTML = `
-            <div style="font-size: 1.75rem; color: var(--primary); margin-bottom: 0.25rem;">[QR]</div>
-            <div style="font-weight: 600; color: var(--text-dark); margin-bottom: 0.25rem;">
-              Drag and drop DNSC Clearance QR image here
-            </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">
-              Supports PNG, JPG, or WEBP official clearance slip images
-            </div>
-            <label for="qrImageInput" class="btn btn-outline" style="cursor: pointer; padding: 0.25rem 0.75rem; font-size: 0.8rem;">
-              Select QR Image File
-            </label>
-          `;
-        }
-        const tamperSec = document.getElementById("tamperSection");
-        if (tamperSec) tamperSec.removeAttribute("open");
-
-        // 4. Reset Tab 4 (tab-admin) metrics and quarantine audit logs
-        ["statRegistrar", "statLibrary", "statAccounting", "statHolds"].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.innerText = "0";
-        });
-        const quTbody = document.getElementById("quarantineTbody");
-        if (quTbody) {
-          quTbody.innerHTML =
-            '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Click "Trigger Ingestion Pipeline" to synchronize upstream data and view quarantine audit logs.</td></tr>';
-        }
-
+        // Reset all views and purge transient state across all tabs
+        resetAllTabStates();
         updateSessionUI();
 
-        // Safe tab routing: route restricted tabs to public student lookup; refresh public tabs in-place
-        if (activeTabBeforeLogout === "tab-admin" || activeTabBeforeLogout === "tab-offices") {
-          showTab("tab-lookup");
-          pulseActiveTabContainer("tab-lookup");
-        } else {
-          showTab(activeTabBeforeLogout);
-          pulseActiveTabContainer(activeTabBeforeLogout);
-        }
+        // Safe tab routing: route to public student lookup in clean default state
+        showTab("tab-lookup");
+        pulseActiveTabContainer("tab-lookup");
 
-        showReactiveToast("Signed out. Active view refreshed.", "danger");
+        showReactiveToast("Signed out. All views reset to default.", "danger");
       }
 
       function getActiveTabId() {
