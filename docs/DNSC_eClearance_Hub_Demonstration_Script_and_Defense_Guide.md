@@ -49,7 +49,9 @@ Second, the College Library system drops batch XML files accompanied by HMAC-SHA
 
 Third, the Accounting Office produces daily CSV balances, also verified against HMAC-SHA256 manifests.
 
-When I trigger the synchronization pipeline now, our atomic row-level quarantine engine processes the incoming records. Notice that instead of crashing the job when malformed data is encountered, our system isolates ten specific anomaly traps:
+When I trigger the synchronization pipeline now, our atomic row-level quarantine engine processes the incoming records. Notice that the Quarantine Audit Logs table was completely isolated and unpopulated on initial load, only populating upon active synchronization.
+
+Instead of crashing the batch pipeline when corrupted data is encountered, our engine traps and isolates ten synthetic anomaly patterns into the 'Diagnostic Anomaly & Policy Violation' column. Rather than presenting raw validator traces to administrative personnel, our frontend translates each error into executive-grade diagnostic badges while preserving unmasked source payloads for IT auditing under NIST SP 800-92:
 - TRAP-LIB-01: Rejection and quarantine of negative book fines.
 - TRAP-LIB-02: Detection of non-existent calendar dates like February 30th.
 - TRAP-LIB-03: Flagging of unrecognized curriculum codes outside DNSC offerings.
@@ -69,7 +71,11 @@ I now invite Gabriel Anthony Bongcac to demonstrate the RBAC and office queue wo
 **Spoken Dialogue:**
 "Thank you, Yori. To guarantee institutional accountability, the DNSC e-Clearance Hub enforces strict Role-Based Access Control (RBAC) across all four clearance authorities.
 
-I will now log in using the credentials for `library_staff`. Notice the dynamic navigation update: Tab 2 now reveals the Library Clearance Queue, displaying only students with pending library obligations or books on loan. 
+Notice the navigation bar in unauthenticated Guest Mode: only Tab 1 (Student Clearance) and Tab 3 (QR Slip Verifier) are visible. Administrative sign-off and audit tabs remain completely hidden from students and public verifiers under the Principle of Least Privilege.
+
+I will now log in using the credentials for `library_staff`. Notice the dynamic navigation update: Tab 2 (Office Sign-Off) unlocks and becomes visible, while Tab 4 (Admin & Ingestion) remains strictly hidden because departmental staff lack system-wide ingestion authority.
+
+Inside Tab 2, inspect the Pending Clearance Holds Queue. In response to evaluator feedback, we upgraded this queue to provide evidentiary proof: instead of generic notices like 'Books: 1' which students could contest, the system itemizes unreturned circulation materials, verified library card IDs (such as LIB-0002), and assessed overdue fines. Furthermore, the 'Balance / Due' column is mathematically and visually aligned with the hold details, rendering 'PHP 40.50 Due Required' in danger red for monetary liabilities, or 'PHP 0.00 Non-Monetary' for purely administrative holds.
 
 If I attempt to sign off on a student's Registrar or Accounting clearance status using this Library token, the backend immediately rejects the operation with an HTTP 403 Forbidden error response, strictly enforcing departmental authorization boundaries.
 
@@ -110,7 +116,9 @@ I will now hand over to Julia June Arvasa for the frontend demonstration and qua
 **Spoken Dialogue:**
 "Thank you, Jeboy. The client interface is engineered using semantic HTML5, modern CSS3 variables conforming to DNSC's institutional color palette (Forest Green `#145a32` and Accent Gold `#d4af37`), and vanilla ES6+ JavaScript with zero heavy runtime framework overhead.
 
-To prevent student data leakage on shared campus terminals, we implemented the `resetAllTabStates()` engine. When any staff member logs in or out, or when switching between public inquiries and administrative views, the system immediately resets all four tabs, wiping student details, hold badges, QR code canvases, verification results, and quarantine displays to their pristine defaults.
+To prevent student data leakage on shared campus terminals under Republic Act No. 10173 (Data Privacy Act of 2012), we engineered the `resetAllTabStates()` engine. When any staff member logs in, logs out, or transitions sessions, the system executes an atomic purge across all four tabs: wiping search inputs, student hold summaries, QR code canvases, verification outputs, and quarantine tables. Simultaneously, the navigation bar instantly collapses back to Guest Mode, hiding administrative tabs and redirecting the active view to Tab 1.
+
+Our client also incorporates client-side route guards, ensuring that if an unauthorized guest attempts to route directly to Tab 2 or Tab 4, they are safely redirected with a reactive toast notice.
 
 For administrative reporting, Tab 2 and Tab 4 feature multi-format data exports, including JSON, XML, and Excel-ready CSV files encoded with the UTF-8 Byte Order Mark (`\uFEFF`) to prevent character distortion across Microsoft Excel and LibreOffice Calc.
 
