@@ -1377,11 +1377,11 @@
             <table>
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Office</th>
-                  <th>Source Identifier</th>
-                  <th>Rejection Reason</th>
-                  <th>Timestamp</th>
+                  <th style="width: 50px;">ID</th>
+                  <th style="width: 90px;">Office</th>
+                  <th>Quarantined Record & Source</th>
+                  <th style="width: 280px;">Rejection Reason & Anomaly</th>
+                  <th style="width: 150px;">Timestamp</th>
                 </tr>
               </thead>
               <tbody id="quarantineTbody">
@@ -1932,8 +1932,7 @@
         });
         const quTbody = document.getElementById("quarantineTbody");
         if (quTbody) {
-          quTbody.innerHTML =
-            '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Click "Trigger Ingestion Pipeline" to synchronize upstream data and view quarantine audit logs.</td></tr>';
+          quTbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Click "Trigger Ingestion Pipeline" to synchronize upstream data and view quarantine audit logs.</td></tr>';
         }
 
         // 5. Reset Login Form & Modal Inputs
@@ -2743,24 +2742,118 @@
         }
       }
 
-      // --- HUMAN-FRIENDLY SOURCE IDENTIFIER FORMATTER ---
-      function formatSourceBadge(src) {
-        if (!src) return "—";
+      // --- HUMAN-FRIENDLY QUARANTINE RECORD & SOURCE FORMATTER ---
+      function escapeHtml(str) {
+        if (!str) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function formatQuarantineRecord(src, office) {
+        if (!src) return '<span style="color:var(--text-muted);">—</span>';
         const s = String(src).trim();
+
+        // Check if payload is JSON
+        let data = null;
+        if (s.startsWith("{") && s.endsWith("}")) {
+          try {
+            data = JSON.parse(s);
+          } catch (e) {
+            data = null;
+          }
+        }
+
+        if (data && typeof data === "object") {
+          // Parse specific fields depending on source
+          const studentNo = data.student_no || data.StudentNo || data.student_id || "";
+          const name = data.name || data.Name || data.full_name || "";
+          const card = data.card || data.Card || "";
+          const program = data.program || data.Program || "";
+          const year = data.year_level || data.YearLevel || "";
+          const email = data.email || data.Email || "";
+          
+          // Accounting specific fields
+          const term = data.Term || data.term || "";
+          const assessed = data.Assessed || data.assessed || "";
+          const paid = data.Paid || data.paid || "";
+          const balance = data.Balance || data.balance || "";
+          
+          // Library specific fields
+          const fines = data.unpaid_fines !== undefined ? data.unpaid_fines : "";
+          const unreturned = data.unreturned_books !== undefined ? data.unreturned_books : "";
+          const lastBorrowed = data.last_borrowed || "";
+
+          let html = '<div style="font-size: 0.85rem; line-height: 1.4;">';
+          
+          // Primary Identity Row
+          html += '<div style="margin-bottom: 4px;">';
+          if (name) {
+            html += `<strong style="color: var(--text-dark);">${escapeHtml(name)}</strong>`;
+          }
+          if (studentNo) {
+            html += ` <span class="badge" style="background: #eef2f6; color: #1e293b; border: 1px solid #cbd5e1; font-size: 0.75rem;">ID: ${escapeHtml(studentNo)}</span>`;
+          }
+          if (card) {
+            html += ` <span class="badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 0.75rem;">Card: ${escapeHtml(card)}</span>`;
+          }
+          html += '</div>';
+
+          // Academic / Contact Details
+          const metaItems = [];
+          if (program) metaItems.push(`<strong>Program:</strong> ${escapeHtml(program)}${year ? ` (Year ${escapeHtml(year)})` : ""}`);
+          if (email) metaItems.push(`<strong>Email:</strong> ${escapeHtml(email)}`);
+          if (term) metaItems.push(`<strong>Term:</strong> ${escapeHtml(term)}`);
+          
+          if (metaItems.length > 0) {
+            html += `<div style="color: var(--text-muted); font-size: 0.78rem; margin-bottom: 4px;">${metaItems.join(" &bull; ")}</div>`;
+          }
+
+          // Financial or Obligation Flags
+          const flags = [];
+          if (fines !== "") {
+            const isNegative = String(fines).includes("-");
+            flags.push(`<strong>Fines:</strong> <span style="${isNegative ? 'color: var(--danger); font-weight: bold;' : ''}">PHP ${escapeHtml(fines)}</span>`);
+          }
+          if (unreturned !== "") {
+            flags.push(`<strong>Unreturned Books:</strong> ${escapeHtml(unreturned)}`);
+          }
+          if (lastBorrowed) {
+            flags.push(`<strong>Last Borrowed:</strong> ${escapeHtml(lastBorrowed)}`);
+          }
+          if (assessed) {
+            flags.push(`<strong>Assessed:</strong> PHP ${escapeHtml(assessed)}`);
+          }
+          if (paid) {
+            const isNonNumeric = isNaN(Number(String(paid).replace(/,/g, '')));
+            flags.push(`<strong>Paid:</strong> <span style="${isNonNumeric ? 'color: var(--danger); font-weight: bold;' : ''}">PHP ${escapeHtml(paid)}</span>`);
+          }
+
+          if (flags.length > 0) {
+            html += `<div style="background: #f8fafc; border-left: 3px solid var(--gold); padding: 3px 6px; font-size: 0.75rem; margin-bottom: 5px; border-radius: 0 4px 4px 0;">${flags.join(" &nbsp;|&nbsp; ")}</div>`;
+          }
+
+          // Collapsible Raw IT Forensic View (NIST SP 800-92 Compliance)
+          html += `<details style="margin-top: 3px; font-size: 0.72rem; color: var(--text-muted);">
+            <summary style="cursor: pointer; color: var(--primary); text-decoration: underline;">View Raw Forensic Payload</summary>
+            <pre style="margin: 4px 0 0 0; padding: 4px 6px; background: #f1f5f9; border-radius: 4px; font-family: monospace; white-space: pre-wrap; word-break: break-all; font-size: 0.7rem; color: #334155;">${escapeHtml(s)}</pre>
+          </details>`;
+
+          html += '</div>';
+          return html;
+        }
+
+        // Non-JSON source (e.g. raw filename or formatted string)
         if (s.includes("library_export") || s.toLowerCase().includes(".xml")) {
-          const m = s.match(/item\[(\d+)\]/i);
-          const num = m ? " #" + (parseInt(m[1]) + 1) : "";
-          return `<span class="badge" style="background:#e8f5e9; color:#145a32; border:1px solid #c8e6c9;">Library XML${num}</span> <small style="color:var(--text-muted); font-size:0.75rem;">(${s})</small>`;
+          return `<span class="badge" style="background:#e8f5e9; color:#145a32; border:1px solid #c8e6c9;">Library XML</span> <code style="font-size:0.75rem;">${escapeHtml(s)}</code>`;
         }
         if (s.includes("accounting_balances") || s.toLowerCase().includes(".csv")) {
-          const m = s.match(/row\[(\d+)\]/i);
-          const num = m ? " Row #" + (parseInt(m[1]) + 1) : "";
-          return `<span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;">Accounting CSV${num}</span> <small style="color:var(--text-muted); font-size:0.75rem;">(${s})</small>`;
+          return `<span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;">Accounting CSV</span> <code style="font-size:0.75rem;">${escapeHtml(s)}</code>`;
         }
-        if (/^\d{4}-\d{5}$/.test(s)) {
-          return `<span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a;">Student ID: ${s}</span>`;
-        }
-        return `<code>${s}</code>`;
+        return `<code style="font-size:0.8rem;">${escapeHtml(s)}</code>`;
       }
 
       // --- DIRECT EXCEL REPORT DOWNLOADER ---
@@ -2804,6 +2897,7 @@
           if (!res.ok) return;
           const data = await res.json();
           const tbody = document.getElementById("quarantineTbody");
+          if (!tbody) return;
           tbody.innerHTML = "";
           if (!data || data.length === 0) {
             tbody.innerHTML =
@@ -2811,13 +2905,15 @@
             return;
           }
           data.forEach((r) => {
+            const formattedRecord = formatQuarantineRecord(r.source_identifier, r.office);
+            const formattedDate = r.created_at ? new Date(r.created_at).toLocaleString('en-US', { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : "—";
             tbody.innerHTML += `
           <tr>
-            <td>${r.id}</td>
-            <td><span class="badge badge-warning">${r.office}</span></td>
-            <td>${formatSourceBadge(r.source_identifier)}</td>
-            <td style="color:var(--danger);">${r.rejection_reason}</td>
-            <td>${r.created_at ? new Date(r.created_at).toLocaleString('en-US', { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : "—"}</td>
+            <td style="font-weight: 600; color: var(--text-muted);">${r.id}</td>
+            <td><span class="badge badge-warning">${escapeHtml(r.office)}</span></td>
+            <td>${formattedRecord}</td>
+            <td style="color:var(--danger); font-size: 0.85rem; font-weight: 500;">${escapeHtml(r.rejection_reason)}</td>
+            <td style="font-size: 0.8rem; color: var(--text-muted);">${formattedDate}</td>
           </tr>
         `;
           });
