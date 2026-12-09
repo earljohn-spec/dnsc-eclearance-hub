@@ -186,16 +186,13 @@ async def get_clearance_status(
         norm_factor = auth_factor.strip().lower()
         stud_email = getattr(student, "email", None) or ""
         email_match = bool(stud_email and stud_email.strip().lower() == norm_factor)
-
         stud_full_name = getattr(student, "full_name", None) or getattr(student, "name", "") or ""
         name_tokens = [tok.strip(",. ").lower() for tok in re.split(r"[\s,.]+", stud_full_name) if tok.strip(",. ")]
-
         name_match = (
             norm_factor in name_tokens
             or norm_factor == stud_full_name.strip().lower()
             or norm_factor in stud_full_name.strip().lower()
         )
-
         if not (email_match or name_match):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -206,11 +203,25 @@ async def get_clearance_status(
         select(ClearanceRecord).where(ClearanceRecord.student_id == student.student_id)
     ).all()
 
+    records_by_office = {
+        (r.office.value if hasattr(r.office, "value") else str(r.office)): r for r in records
+    }
+
+    # Calculate statutory SLA compliance target date (10 business days via Nager.Date API)
+    try:
+        deadline = await calculate_clearance_deadline(date.today(), business_days=10)
+        deadline_str = deadline.isoformat() if hasattr(deadline, "isoformat") else str(deadline)
+    except Exception:
+        import datetime as _dt
+        deadline_str = (date.today() + _dt.timedelta(days=14)).isoformat()
+
     is_overall_cleared = len(records) > 0 and all(c.status == ClearanceStatus.CLEARED for c in records)
     clearance_token = None
+    display_name = getattr(student, "full_name", None) or getattr(student, "name", None) or student.student_id
+    prog_display = getattr(student, "program_code", None) or getattr(student, "program_name", "N/A")
+    masked_id_str = mask_student_id(student.student_id)
+
     if is_overall_cleared:
-        display_name = getattr(student, "full_name", None) or getattr(student, "name", None) or student.student_id
-        prog = getattr(student, "program_code", None) or getattr(student, "program_name", None) or "BSIT"
         records_state = [
             (
                 c.office.value if hasattr(c.office, "value") else str(c.office),
@@ -220,38 +231,82 @@ async def get_clearance_status(
             for c in records
         ]
         state_fp = compute_state_fingerprint(records_state)
-        clearance_token = generate_clearance_slip_token(student.student_id, display_name, prog, state_fp)
+        clearance_token = generate_clearance_slip_token(student.student_id, display_name, prog_display, state_fp)
 
-    display_name = getattr(student, "full_name", None) or getattr(student, "name", None) or student.student_id
-    prog_display = getattr(student, "program_code", None) or getattr(student, "program_name", "N/A")
+    office_views = []
+    clearances_compat = []
+    for off_enum in OfficeType:
+        off_key = off_enum.value
+        rec = records_by_office.get(off_key)
+        if rec:
+            st_val = rec.status.value if hasattr(rec.status, "value") else str(rec.status)
+            remarks_val = rec.remarks or ""
+            reason_val = remarks_val if st_val == "HOLD" else ("Pending office action" if st_val == "PENDING" else remarks_val)
+            cleared_by_val = rec.updated_by if st_val == "CLEARED" else None
+            cleared_at_val = rec.updated_at.isoformat() if (rec.updated_at and st_val == "CLEARED") else (rec.updated_at.isoformat() if rec.updated_at else None)
 
-    holds = []
-    for c in records:
-        reason_val = getattr(c, "deficiency_description", None) or getattr(c, "reason", None) or getattr(c, "remarks", "")
-        remarks_val = getattr(c, "remarks", None) or ""
-        amt_val = float(getattr(c, "amount_due", 0.0) or 0.0) if hasattr(c, "amount_due") else 0.0
-        holds.append({
-            "office": c.office.value if hasattr(c.office, "value") else str(c.office),
-            "status": c.status.value if hasattr(c.status, "value") else str(c.status),
-            "reason": reason_val,
-            "remarks": remarks_val,
-            "amount_due": amt_val,
-            "updated_at": c.updated_at.isoformat() if c.updated_at else None,
-        })
+            office_views.append({
+                "office": off_key,
+                "status": st_val,
+                "hold_reason": remarks_val if st_val == "HOLD" else None,
+                "reason": reason_val,
+                "remarks": remarks_val,
+                "cleared_by": cleared_by_val,
+                "cleared_at": cleared_at_val,
+                "amount_due": 0.0,
+                "updated_at": rec.updated_at.isoformat() if rec.updated_at else None,
+            })
+            clearances_compat.append({
+                "office": off_key,
+                "status": st_val,
+                "reason": reason_val,
+                "remarks": remarks_val,
+                "amount_due": 0.0,
+                "updated_at": rec.updated_at.isoformat() if rec.updated_at else None,
+            })
+        else:
+            office_views.append({
+                "office": off_key,
+                "status": "PENDING",
+                "hold_reason": None,
+                "reason": "Pending office action",
+                "remarks": "Pending office action",
+                "cleared_by": None,
+                "cleared_at": None,
+                "amount_due": 0.0,
+                "updated_at": None,
+            })
+            clearances_compat.append({
+                "office": off_key,
+                "status": "PENDING",
+                "reason": "Pending office action",
+                "remarks": "Pending office action",
+                "amount_due": 0.0,
+                "updated_at": None,
+            })
 
     return {
         "student_id": student.student_id,
+        "masked_id": masked_id_str,
         "name": display_name,
         "full_name": display_name,
         "program": prog_display,
         "year_level": getattr(student, "year_level", 1),
         "status": "CLEARED" if is_overall_cleared else "PENDING_HOLDS",
+        "is_cleared": is_overall_cleared,
+        "is_fully_cleared": is_overall_cleared,
         "is_overall_cleared": is_overall_cleared,
         "clearance_token": clearance_token,
-        "clearances": holds,
+        "clearance_slip_token": clearance_token,
+        "target_completion_date": deadline_str,
+        "clearance_deadline": deadline_str,
+        "business_days_remaining": 10,
+        "offices": office_views,
+        "clearances": clearances_compat,
         "academic_year": "2026-2027",
         "semester": "First Semester",
     }
+
 @app.get("/students/{student_id}/clearance")
 async def get_student_clearance(student_id: str, db: Session = Depends(get_db)):
     student = await run_in_threadpool(_fetch_student_with_records, db, student_id)
